@@ -111,18 +111,38 @@
   footer a { color: var(--rojo-osc); text-decoration: underline; }
   footer a:hover { text-decoration-thickness: 2px; }
 
-  /* Impresión: composición, vista previa y cada hoja del patrón en su propia página */
+  /* ===== Impresión =====
+     En pantalla, #impresion está oculto. Al imprimir se muestra SOLO #impresion,
+     que se construye justo antes con páginas de tamaño A4 exacto. */
+  #impresion { display: none; }
   @media print {
-    @page { size: A4 landscape; margin: 10mm; }
     body { background: #fff; }
-    header, form, .acciones, footer, .no-print { display: none !important; }
-    main { display: block; padding: 0; max-width: none; }
-    .panel { border: 0; padding: 0; }
-    .lienzo { border: 0; overflow: visible; }
-    .lienzo canvas, #comp { max-height: 170mm; width: auto !important; max-width: 100%; margin: 0 auto; }
-    #seccion-comp, #seccion-preview, .pagina { break-after: page; page-break-after: always; }
-    .pagina:last-child { break-after: auto; page-break-after: auto; }
-    .medidas li { background: none; border: 1px solid #ccc; }
+    body > *:not(#impresion) { display: none !important; }
+    #impresion { display: block; color: #000; font: 10pt/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .hoja { overflow: hidden; break-after: page; page-break-after: always; display: flex; flex-direction: column; }
+    .hoja:last-child { break-after: auto; page-break-after: auto; }
+    .hoja.apaisada { width: 277mm; height: 189mm; }
+    .hoja.vertical { width: 190mm; height: 276mm; }
+    /* Cabecera de altura fija (12 mm + 3 mm de separación): la plantilla cuenta con ello para no salirse del A4 */
+    .hoja-cab { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 6mm; align-items: end;
+      height: 12mm; overflow: hidden; border-bottom: .3mm solid #000; padding-bottom: 1mm; margin-bottom: 3mm; flex: none; }
+    .hoja-cab h1 { grid-column: 1; grid-row: 1; }
+    .hoja-cab .regla { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+    .hoja-cab p { grid-column: 1; grid-row: 2; text-align: left !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hoja-cab h1 { font: 600 14pt/1.1 Georgia, serif; margin: 0; }
+    .hoja-cab p { margin: 0; font-size: 8.5pt; color: #333; }
+    .hoja-cuerpo { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+    .hoja-cuerpo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .resumen { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.4fr 1fr; gap: 6mm; }
+    .resumen .img { min-height: 0; display: flex; align-items: flex-start; justify-content: center; }
+    .resumen img { max-width: 100%; max-height: 165mm; object-fit: contain; border: .2mm solid #ccc; }
+    .resumen dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 1.2mm 4mm; align-content: start; }
+    .resumen dt { font-weight: 600; }
+    .resumen dd { margin: 0; }
+    .resumen h2 { font: 600 11pt Georgia, serif; margin: 5mm 0 1.5mm; grid-column: 1 / -1; }
+    .resumen ol { margin: 0; padding-left: 5mm; grid-column: 1 / -1; }
+    .muestra { display: inline-block; width: 4mm; height: 4mm; border: .2mm solid #000; vertical-align: -.6mm; margin-right: 1.5mm; }
+    .plantilla svg { display: block; }
   }
 </style>
 </head>
@@ -235,6 +255,12 @@
       <input type="range" id="foto-ancho" data-comp min="4" max="50" step="0.5" value="15">
     </div>
 
+    <div id="caja-foto-alto">
+      <label for="foto-alto">Alto de la foto: <output id="foto-alto-out" for="foto-alto">11</output> cm</label>
+      <input type="range" id="foto-alto" data-comp min="4" max="50" step="0.5" value="11">
+      <p class="ayuda">Sin foto puedes elegir ancho y alto libremente. Al subir una foto, el alto se calcula solo para respetar su proporción.</p>
+    </div>
+
     <div>
       <label for="hueco">Separación foto–texto: <output id="hueco-out" for="hueco">2</output> cm</label>
       <input type="range" id="hueco" data-comp min="0" max="15" step="0.5" value="2">
@@ -259,10 +285,13 @@
   <div class="panel resultado">
     <p id="info" aria-live="polite">Cargando letras…</p>
     <div class="acciones">
-      <button type="button" id="btn-imprimir">Imprimir / Guardar PDF</button>
+      <button type="button" id="btn-imprimir">Imprimir patrón / PDF (A4)</button>
+      <button type="button" id="btn-plantilla">Plantilla para perforar (A4)</button>
       <button type="button" class="sec" id="btn-png-comp">Descargar composición (PNG)</button>
       <button type="button" class="sec" id="btn-png-patron">Descargar patrón completo (PNG)</button>
     </div>
+    <label class="check" style="margin-top:.6rem"><input type="checkbox" id="plantilla-solo-texto"> Plantilla solo con la zona del texto (menos hojas)</label>
+    <p class="ayuda">La plantilla sale a tamaño real: al imprimir, elige escala 100 % o «Tamaño real», nunca «Ajustar a la página». Cada hoja trae una regla de 5 cm para comprobarlo.</p>
 
     <section id="seccion-comp" style="margin-top:1rem">
       <h2>Composición</h2>
@@ -293,6 +322,7 @@
   <p>Letras Caveat, Kalam, Dancing Script y Courier Prime bajo licencia SIL Open Font License 1.1 · © 2026 Mireia Jiménez Beltrán</p>
 </footer>
 
+<div id="impresion" aria-hidden="true"></div>
 <script src="app.js" defer></script>
 </body>
 </html>
