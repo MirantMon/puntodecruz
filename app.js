@@ -230,6 +230,11 @@ function analizar(d) {
     // Puntada suelta (sin vecinos): una diagonal corta
     if (!n && !en(x - 1, y) && !en(x, y - 1) && !en(x - 1, y - 1) && !en(x + 1, y - 1)) segs.push([x, y, x + 1, y + 1]);
   }
+  // Cada línea de pespunte pertenece al tramo de su cuadro de origen
+  for (const t of tramos) t.segs = [];
+  for (const g of segs) tramos[marca[g[1] * w + g[0]]].segs.push(g);
+  // Recorrido de cada tramo, para cruz y para pespunte
+  for (const t of orden) { t.rutaC = rutaCruz(d, t); t.rutaP = rutaPespunte(d, t); }
   return { orden, segs, w };
 }
 
@@ -459,7 +464,7 @@ function dibujarHoja(d, color, c0, c1, f0, f1, t = 16, hechas = null) {
   ctx.font = `600 ${Math.round(r * 1.15)}px system-ui, sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   d.analisis.orden.forEach((tr, k) => {
-    const x = tr.inicio % d.w, y = (tr.inicio / d.w) | 0;
+    const [x, y] = pes ? tr.rutaP[0] : tr.rutaC[0];
     if (x < c0 || x >= c1 || y < f0 || y >= f1) return;
     const X = ox + (x - c0) * t - r * 0.6, Y = oy + (y - f0) * t - r * 0.6;
     ctx.fillStyle = '#1f5fbf'; ctx.beginPath(); ctx.arc(X, Y, r, 0, 7); ctx.fill();
@@ -576,7 +581,7 @@ function pasosTutorial(d, e, o, m) {
     P.push(['Pespunte', `Cada línea del patrón es una puntada de agujero a agujero. Sube la aguja un agujero por delante, bájala en el final de la puntada anterior y repite: así el trazo queda continuo. Sigue cada letra como si la escribieras, empezando por el círculo azul.${papel ? ' Tira suave: si tensas, el papel se rasga.' : ''}`]);
   } else {
     P.push(['Cada cruz', 'Primero la diagonal «/» (de abajo izquierda a arriba derecha) y luego la «\\» por encima. Que la de arriba vaya siempre en el mismo sentido en todo el bordado: es lo que hace que se vea limpio.']);
-    P.push(['El orden', 'En tramos rectos de 3 o más cruces, haz primero todas las «/» de ida y vuelve cerrando con las «\\». En curvas, diagonales y puntadas sueltas, termina cada cruz antes de pasar a la siguiente. Empieza cada letra en su círculo azul.']);
+    P.push(['El orden', 'Borda cada letra como si la escribieras: empieza en su círculo azul y avanza siempre al cuadro de al lado, completando cada cruz antes de pasar a la siguiente. Así no hay saltos largos por detrás. El «Bordar paso a paso» de abajo te lo enseña cruz a cruz. Cuando tengas soltura, en filas rectas puedes hacer primero todas las «/» y volver cerrando con las «\\».']);
   }
   P.push(['Rematar', papel ? 'Cuando acabes un tramo o te queden unos 6 cm de hilo, pasa la aguja por debajo de 2–3 puntadas del revés y pega la punta con cinta.'
                            : 'Cuando acabes un tramo o te queden unos 8 cm de hilo, pasa la aguja por debajo de 3–4 puntadas del revés, vuelve un poco en sentido contrario y corta al ras. Sin nudos.']);
@@ -608,11 +613,284 @@ function construirTutorial(cont, d, e, o, m, compacto) {
       : p.corta ? (p.nuevaLinea ? 'Nueva línea: remata, corta y empieza de nuevo. ' : `Está a ${fmt(p.cm)} cm: remata, corta y empieza de nuevo. `)
       : `Está a ${fmt(p.cm)} cm: pasa el hilo por detrás. `;
     li.append(el('span', p.corta || p.n === 1 ? 'corta' : 'pasa', antes), `${p.puntadas} ${p.puntadas === 1 ? 'cuadro' : 'cuadros'}.`);
+    if (!compacto) {
+      const b = el('button', 'enlace', 'Ver paso a paso');
+      b.type = 'button';
+      b.addEventListener('click', () => { guia.tramo = p.n - 1; guia.paso = 0; dibujarGuia(); $('guia').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('guia').focus({ preventScroll: true }); });
+      li.append(' ', b);
+    }
     tl.appendChild(li);
   }
   cont.appendChild(tl);
   if (compacto) cont.classList.add('compacto');
 }
+
+
+// ===================== Ruta dentro de cada tramo =====================
+// Ordena las puntadas de un tramo "como si escribieras la letra": empieza en un extremo
+// (el más alto; si hay empate, el de más a la derecha, como el gancho de una G) y avanza
+// siempre a un cuadro vecino. Prefiere seguir recto y los vecinos con menos salidas,
+// para no dejar cuadros sueltos atrás. Si se queda sin vecinos, salta al más cercano.
+const VEC8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+
+function elegirInicio(nodos, vecinos) {
+  // Una "punta" es un cuadro con un solo vecino, o con dos vecinos que se tocan entre sí
+  // (el final de un trazo de dos cuadros de grosor). Entre las puntas, la más alta y a la derecha.
+  const toca = (p, q) => Math.abs(p[0] - q[0]) <= 1 && Math.abs(p[1] - q[1]) <= 1;
+  const esPunta = (x, y) => {
+    const v = vecinos(x, y);
+    return v.length <= 1 || (v.length === 2 && Array.isArray(v[0]) && toca(v[0], v[1]));
+  };
+  const mejorDe = lista => lista.reduce((m, p) => (p[1] < m[1] || (p[1] === m[1] && p[0] > m[0])) ? p : m);
+  const puntas = nodos.filter(([x, y]) => esPunta(x, y));
+  if (puntas.length) return mejorDe(puntas);
+  let gMin = Math.min(...nodos.map(([x, y]) => vecinos(x, y).length));
+  return mejorDe(nodos.filter(([x, y]) => vecinos(x, y).length === gMin));
+}
+
+// Punto de cruz: lista ordenada de cuadros [x, y, salto]
+function rutaCruz(d, t) {
+  const w = d.w, en = new Set(t.celdas);
+  const libres = new Set(t.celdas);
+  const vec = (x, y, conj) => VEC8.map(([dx, dy]) => [x + dx, y + dy]).filter(([a, b]) => conj.has(b * w + a));
+  let [x, y] = elegirInicio(t.celdas.map(i => [i % w, (i / w) | 0]), (a, b) => vec(a, b, en));
+  const ruta = [];
+  let dir = null, salto = false;
+  while (true) {
+    libres.delete(y * w + x);
+    ruta.push([x, y, salto]);
+    if (!libres.size) break;
+    const cand = vec(x, y, libres);
+    if (cand.length) {
+      let best = null, bs = Infinity;
+      for (const [a, b] of cand) {
+        const dx = a - x, dy = b - y;
+        const giro = dir ? (dx === dir[0] && dy === dir[1] ? 0 : (dx === dir[0] || dy === dir[1]) ? 0.5 : 1) : 0;
+        const s = vec(a, b, libres).length * 1 + (dx && dy ? 0.6 : 0) + giro * 0.4;
+        if (s < bs) { bs = s; best = [a, b]; }
+      }
+      dir = [best[0] - x, best[1] - y]; [x, y] = best; salto = false;
+    } else {
+      // Sin vecinos libres: salta al cuadro libre más cercano (va por detrás, muy corto)
+      let best = null, bd = Infinity;
+      for (const i of libres) {
+        const dd = (i % w - x) ** 2 + (((i / w) | 0) - y) ** 2;
+        if (dd < bd) { bd = dd; best = [i % w, (i / w) | 0]; }
+      }
+      dir = null; [x, y] = best; salto = true;
+    }
+  }
+  return ruta;
+}
+
+// Pespunte: lista ordenada de puntadas [x1, y1, x2, y2, salto] recorriendo las líneas del tramo
+function rutaPespunte(d, t) {
+  const clave = (x, y) => x + ',' + y;
+  const ady = new Map();
+  t.segs.forEach((s, k) => {
+    for (const [a, b] of [[s[0], s[1]], [s[2], s[3]]]) {
+      const c = clave(a, b);
+      if (!ady.has(c)) ady.set(c, []);
+      ady.get(c).push(k);
+    }
+  });
+  const usado = new Set();
+  const libresDe = c => (ady.get(c) || []).filter(k => !usado.has(k));
+  const nodos = [...ady.keys()].map(c => c.split(',').map(Number));
+  let [x, y] = elegirInicio(nodos, (a, b) => ady.get(clave(a, b)));
+  const ruta = [];
+  let dir = null, salto = false;
+  while (usado.size < t.segs.length) {
+    const cand = libresDe(clave(x, y));
+    if (cand.length) {
+      let best = null, bs = Infinity;
+      for (const k of cand) {
+        const s = t.segs[k];
+        const [a, b] = s[0] === x && s[1] === y ? [s[2], s[3]] : [s[0], s[1]];
+        const dx = a - x, dy = b - y;
+        const giro = dir ? (dx === dir[0] && dy === dir[1] ? 0 : 1) : 0;
+        const sc = libresDe(clave(a, b)).length - 1 + giro * 0.5;
+        if (sc < bs) { bs = sc; best = [k, a, b]; }
+      }
+      usado.add(best[0]);
+      ruta.push([x, y, best[1], best[2], salto]);
+      dir = [best[1] - x, best[2] - y]; x = best[1]; y = best[2]; salto = false;
+    } else {
+      let best = null, bd = Infinity;
+      for (const [c, ks] of ady) {
+        if (!ks.some(k => !usado.has(k))) continue;
+        const [a, b] = c.split(',').map(Number), dd = (a - x) ** 2 + (b - y) ** 2;
+        if (dd < bd) { bd = dd; best = [a, b]; }
+      }
+      x = best[0]; y = best[1]; dir = null; salto = true;
+    }
+  }
+  return ruta;
+}
+
+// ===================== Modo "Bordar paso a paso" =====================
+const guia = { tramo: 0, paso: 0, reproduciendo: null };
+
+function pasosDelTramo(d, k) {
+  const t = d.analisis.orden[k];
+  return tecnica() === 'pespunte' ? t.rutaP : t.rutaC;
+}
+
+function textoPaso(d, k, p, m) {
+  const pes = tecnica() === 'pespunte', papel = modo() === 'papel';
+  const pasos = pasosDelTramo(d, k), paso = pasos[p];
+  const info = m.pasos[k];
+  const partes = [];
+  if (p === 0) {
+    if (k === 0 || info.corta) {
+      partes.push(papel ? 'Hilo nuevo: deja 2 cm de cola por detrás y pégala con cinta.'
+        : m.hebras === 2 ? 'Hilo nuevo con el método del lazo (mira el paso a paso de arriba).'
+        : 'Hilo nuevo: deja 3 cm de cola por detrás y sujétala con las primeras puntadas.');
+    } else {
+      partes.push(`Vienes del tramo ${k}: pasa el hilo por detrás (${fmt(info.cm)} cm) hasta aquí, sin cortar.`);
+    }
+  } else if (paso[pes ? 4 : 2]) {
+    partes.push('Salto corto: pasa el hilo por detrás hasta este cuadro.');
+  }
+  if (pes) {
+    partes.push('Sube la aguja por el agujero 1 y bájala por el agujero 2. En la siguiente puntada, sube un agujero más adelante y baja justo donde terminaste.');
+  } else {
+    partes.push('Sube la aguja por el 1 (abajo a la izquierda), bájala por el 2 (arriba a la derecha), súbela por el 3 (abajo a la derecha) y bájala por el 4 (arriba a la izquierda). Cruz terminada.');
+  }
+  if (p === pasos.length - 1) {
+    const sig = m.pasos[k + 1];
+    if (!sig) partes.push('¡Último tramo! Remata pasando el hilo por debajo de 3–4 puntadas del revés y corta.');
+    else if (sig.corta) partes.push(`Tramo terminado. Remata por detrás y corta: el tramo ${k + 2} está lejos.`);
+    else partes.push(`Tramo terminado. No cortes: pasa por detrás al tramo ${k + 2}.`);
+  }
+  return partes;
+}
+
+function dibujarGuia() {
+  const cont = $('guia');
+  if (!ultimo) { cont.hidden = true; return; }
+  cont.hidden = false;
+  const { d } = ultimo, color = $('color').value, pes = tecnica() === 'pespunte';
+  const orden = d.analisis.orden;
+  guia.tramo = Math.min(Math.max(0, guia.tramo), orden.length - 1);
+  const pasos = pasosDelTramo(d, guia.tramo);
+  guia.paso = Math.min(Math.max(0, guia.paso), pasos.length - 1);
+  const t = orden[guia.tramo];
+
+  // Ventana: el tramo con 2 cuadros de margen, ampliado para que se vea bien
+  const x0 = t.x0 - 2, y0 = t.y0 - 2, cols = t.x1 - t.x0 + 5, filas = t.y1 - t.y0 + 5;
+  const cv = $('guia-lienzo');
+  // Ancho disponible: la sección entera en móvil; algo más de la mitad si el texto va al lado
+  const ancho = $('guia').clientWidth || 600;
+  const anchoCss = Math.min(window.innerWidth >= 1100 ? ancho * 0.6 : ancho, 720);
+  const c = Math.max(16, Math.min(44, Math.floor(anchoCss / cols), Math.floor(620 / filas)));
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = cols * c * dpr; cv.height = filas * c * dpr;
+  cv.style.width = `${cols * c}px`;
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cols * c, filas * c);
+  // Otros tramos cercanos en gris muy claro, para situarte
+  for (let y = y0; y < y0 + filas; y++) for (let x = x0; x < x0 + cols; x++) {
+    if (x < 0 || y < 0 || x >= d.w || y >= d.h || !d.c[y * d.w + x]) continue;
+    ctx.fillStyle = '#f1ecec'; ctx.fillRect((x - x0) * c, (y - y0) * c, c, c);
+  }
+  // Rejilla
+  ctx.strokeStyle = '#d0d0d0'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 0; i <= cols; i++) { ctx.moveTo(i * c + .5, 0); ctx.lineTo(i * c + .5, filas * c); }
+  for (let j = 0; j <= filas; j++) { ctx.moveTo(0, j * c + .5); ctx.lineTo(cols * c, j * c + .5); }
+  ctx.stroke();
+
+  const claro = mezclar(color, '#ffffff', 0.72);
+  ctx.lineCap = 'round';
+  if (!pes) {
+    // Cuadros del tramo: hechos en color, pendientes en claro con su número de orden
+    pasos.forEach(([x, y], k) => {
+      const X = (x - x0) * c, Y = (y - y0) * c, hecho = k < guia.paso;
+      ctx.fillStyle = k === guia.paso ? '#fff3c4' : hecho ? color : claro;
+      ctx.fillRect(X + 1, Y + 1, c - 1, c - 1);
+      if (hecho) {
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.5, c * 0.08);
+        const p = c * 0.25;
+        ctx.beginPath(); ctx.moveTo(X + p, Y + p); ctx.lineTo(X + c - p, Y + c - p);
+        ctx.moveTo(X + c - p, Y + p); ctx.lineTo(X + p, Y + c - p); ctx.stroke();
+      } else if (k !== guia.paso && c >= 16) {
+        ctx.fillStyle = '#4a403a'; ctx.font = `${Math.round(c * 0.42)}px system-ui, sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(k + 1, X + c / 2, Y + c / 2);
+      }
+    });
+    // Puntada actual: las dos diagonales y los 4 agujeros numerados
+    const [x, y] = pasos[guia.paso], X = (x - x0) * c, Y = (y - y0) * c;
+    ctx.strokeStyle = color; ctx.lineWidth = Math.max(2, c * 0.12);
+    ctx.beginPath(); ctx.moveTo(X, Y + c); ctx.lineTo(X + c, Y); ctx.stroke();
+    ctx.setLineDash([c * 0.15, c * 0.12]);
+    ctx.beginPath(); ctx.moveTo(X + c, Y + c); ctx.lineTo(X, Y); ctx.stroke();
+    ctx.setLineDash([]);
+    agujerosNumerados(ctx, [[X, Y + c], [X + c, Y], [X + c, Y + c], [X, Y]], c);
+  } else {
+    // Pespunte: puntadas hechas en color, pendientes en claro, la actual con sus 2 agujeros
+    pasos.forEach(([a, b, e2, f], k) => {
+      ctx.strokeStyle = k < guia.paso ? color : k === guia.paso ? color : claro;
+      ctx.lineWidth = k === guia.paso ? Math.max(3, c * 0.18) : Math.max(2, c * 0.12);
+      ctx.beginPath(); ctx.moveTo((a - x0) * c, (b - y0) * c); ctx.lineTo((e2 - x0) * c, (f - y0) * c); ctx.stroke();
+    });
+    const [a, b, e2, f] = pasos[guia.paso];
+    agujerosNumerados(ctx, [[(a - x0) * c, (b - y0) * c], [(e2 - x0) * c, (f - y0) * c]], c);
+  }
+
+  // Textos y botones
+  const m = metricas(d, escena ? escena.cmPunto : 2.54 / +$('tela').value);
+  $('guia-pos').textContent = `Tramo ${guia.tramo + 1} de ${orden.length} · ${pes ? 'puntada' : 'cruz'} ${guia.paso + 1} de ${pasos.length}`;
+  const ul = $('guia-texto'); ul.innerHTML = '';
+  for (const tx of textoPaso(d, guia.tramo, guia.paso, m)) ul.appendChild(el('li', null, tx));
+  $('guia-ant').disabled = guia.tramo === 0 && guia.paso === 0;
+  $('guia-sig').disabled = guia.tramo === orden.length - 1 && guia.paso === pasos.length - 1;
+  $('guia-tramo-ant').disabled = guia.tramo === 0;
+  $('guia-tramo-sig').disabled = guia.tramo === orden.length - 1;
+}
+
+function agujerosNumerados(ctx, puntos, c) {
+  const r = Math.max(8, c * 0.26);
+  ctx.font = `700 ${Math.round(r * 1.2)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  puntos.forEach(([X, Y], i) => {
+    ctx.fillStyle = i % 2 === 0 ? '#1f5fbf' : '#2b2420';     // azul = la aguja sube; oscuro = baja
+    ctx.beginPath(); ctx.arc(X, Y, r, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(i + 1, X, Y + 0.5);
+  });
+}
+
+function moverGuia(delta) {
+  const { d } = ultimo, orden = d.analisis.orden;
+  let k = guia.tramo, p = guia.paso + delta;
+  if (p >= pasosDelTramo(d, k).length) { if (k < orden.length - 1) { k++; p = 0; } else p--; }
+  if (p < 0) { if (k > 0) { k--; p = pasosDelTramo(d, k).length - 1; } else p = 0; }
+  guia.tramo = k; guia.paso = p;
+  dibujarGuia();
+}
+function pararReproduccion() {
+  clearInterval(guia.reproduciendo); guia.reproduciendo = null;
+  $('guia-play').textContent = '▶ Reproducir';
+}
+$('guia-sig').addEventListener('click', () => { pararReproduccion(); moverGuia(1); });
+$('guia-ant').addEventListener('click', () => { pararReproduccion(); moverGuia(-1); });
+$('guia-tramo-sig').addEventListener('click', () => { pararReproduccion(); guia.tramo++; guia.paso = 0; dibujarGuia(); });
+$('guia-tramo-ant').addEventListener('click', () => { pararReproduccion(); guia.tramo--; guia.paso = 0; dibujarGuia(); });
+$('guia-play').addEventListener('click', () => {
+  if (guia.reproduciendo) { pararReproduccion(); return; }
+  $('guia-play').textContent = '❚❚ Pausa';
+  guia.reproduciendo = setInterval(() => {
+    const { d } = ultimo, fin = guia.paso === pasosDelTramo(d, guia.tramo).length - 1;
+    if (fin) { pararReproduccion(); return; }          // se para al acabar cada tramo
+    moverGuia(1);
+  }, 900);
+});
+$('guia').addEventListener('keydown', ev => {
+  if (ev.key === 'ArrowRight') { ev.preventDefault(); pararReproduccion(); moverGuia(1); }
+  if (ev.key === 'ArrowLeft') { ev.preventDefault(); pararReproduccion(); moverGuia(-1); }
+});
 
 
 // ===================== Foto =====================
@@ -977,6 +1255,7 @@ async function generar() {
   }
   d.analisis = analizar(d);
   ultimo = { d, o };
+  guia.tramo = 0; guia.paso = 0;
   cargarProgreso(d);
   $('info').textContent = `Diseño de ${d.w - 2 * MARGEN} × ${d.h - 2 * MARGEN} cuadros` +
     (lineas.length > 1 ? ` · ${lineas.length} líneas` : '') + (firma ? ' · con firma' : '') +
@@ -1009,6 +1288,7 @@ function redibujar() {
   dibujarPreview(d, color);
   dibujarPaginas(d, color);
   pintarProgreso(d);
+  dibujarGuia();
 }
 
 // Los controles de composición solo redibujan el cuadro (rápido);

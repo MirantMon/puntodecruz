@@ -122,6 +122,16 @@
   .progreso { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: .5rem; }
   .progreso p { margin: 0; font-size: .92rem; }
   canvas.marcable { cursor: pointer; }
+  button.enlace { background: none; border: 0; padding: 0 .2rem; min-height: 0; color: #1f5fbf; text-decoration: underline; font-weight: 600; font-size: .85rem; }
+  button.enlace:hover { background: none; color: #12407f; }
+  button:disabled { opacity: .45; cursor: default; }
+  .guia-pos { font-weight: 700; margin: .2rem 0 .6rem; }
+  .guia-zona { display: grid; gap: 1rem; }
+  @media (min-width: 1100px) { .guia-zona { grid-template-columns: auto minmax(16rem, 1fr); align-items: start; } }
+  .guia-lienzo canvas { display: block; max-width: 100%; height: auto; border: 1px solid var(--borde); border-radius: 8px; }
+  .guia-texto { margin: 0; padding-left: 1.2rem; }
+  .guia-texto li { margin: 0 0 .5rem; }
+  .guia-botones { margin-top: .8rem; }
   footer a { color: var(--rojo-osc); text-decoration: underline; }
   footer a:hover { text-decoration-thickness: 2px; }
 
@@ -386,6 +396,24 @@
     <section>
       <h2>Cómo bordarlo</h2>
       <div id="tutorial" class="tutorial"></div>
+    </section>
+
+    <section id="guia" tabindex="-1" aria-labelledby="guia-titulo">
+      <h2 id="guia-titulo">Bordar paso a paso</h2>
+      <p class="ayuda" style="margin-top:-.3rem">Para empezar desde cero: te enseño cada puntada en orden. Los números de los cuadros son el orden; en amarillo, la puntada que toca. Círculos azules: la aguja sube desde detrás; oscuros: la aguja baja.</p>
+      <p id="guia-pos" class="guia-pos" aria-live="polite"></p>
+      <div class="guia-zona">
+        <div class="guia-lienzo"><canvas id="guia-lienzo" role="img" aria-label="Puntada actual ampliada"></canvas></div>
+        <ul id="guia-texto" class="guia-texto" aria-live="polite"></ul>
+      </div>
+      <div class="acciones guia-botones">
+        <button type="button" class="sec" id="guia-tramo-ant">« Tramo anterior</button>
+        <button type="button" class="sec" id="guia-ant">‹ Anterior</button>
+        <button type="button" id="guia-sig">Siguiente ›</button>
+        <button type="button" class="sec" id="guia-tramo-sig">Tramo siguiente »</button>
+        <button type="button" class="sec" id="guia-play">▶ Reproducir</button>
+      </div>
+      <p class="ayuda">También puedes avanzar con las flechas ← → del teclado. «Reproducir» avanza solo y se para al final de cada tramo.</p>
     </section>
 
     <section>
