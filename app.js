@@ -152,19 +152,208 @@ function mezclar(hex, conHex, t) {
   return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
 }
 
+// ===================== Opciones de bordado =====================
+const tecnica = () => $('tecnica').value;            // 'cruz' | 'pespunte'
+const modo = () => $('modo').value;                  // 'tela' | 'papel'
+
+// ===================== Análisis del diseño =====================
+// Divide el diseño en "tramos" (grupos de puntadas que se tocan, como una letra o el punto de la i),
+// los ordena como se lee (por líneas, de izquierda a derecha) y calcula la distancia entre tramos
+// para decidir si el hilo puede pasar por detrás o conviene rematar y cortar.
+function analizar(d) {
+  const { w, h, c } = d;
+  const marca = new Int32Array(w * h).fill(-1);
+  const tramos = [];
+  for (let i = 0; i < c.length; i++) {
+    if (!c[i] || marca[i] >= 0) continue;
+    const t = { celdas: [], x0: w, x1: 0, y0: h, y1: 0 };
+    const pila = [i]; marca[i] = tramos.length;
+    while (pila.length) {
+      const j = pila.pop(), x = j % w, y = (j / w) | 0;
+      t.celdas.push(j);
+      if (x < t.x0) t.x0 = x; if (x > t.x1) t.x1 = x; if (y < t.y0) t.y0 = y; if (y > t.y1) t.y1 = y;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy, k = ny * w + nx;
+        if (nx >= 0 && ny >= 0 && nx < w && ny < h && c[k] && marca[k] < 0) { marca[k] = tramos.length; pila.push(k); }
+      }
+    }
+    tramos.push(t);
+  }
+  // Agrupar en líneas: primero los tramos grandes definen la altura de cada línea
+  // Los tramos pequeños (puntos de la i, tildes) se unen a la línea más cercana
+  const bandas = [];
+  for (const t of [...tramos].sort((a, b) => b.celdas.length - a.celdas.length)) {
+    const cy = (t.y0 + t.y1) / 2;
+    let b = bandas.find(b => cy >= b.y0 - 1 && cy <= b.y1 + 1);
+    if (!b && t.celdas.length <= 6 && bandas.length) {
+      const dist = b2 => cy < b2.y0 ? b2.y0 - cy : cy > b2.y1 ? cy - b2.y1 : 0;
+      b = bandas.reduce((m, b2) => dist(b2) < dist(m) ? b2 : m);
+    }
+    if (!b) { b = { y0: t.y0, y1: t.y1, tramos: [] }; bandas.push(b); }
+    b.tramos.push(t);
+  }
+  bandas.sort((a, b) => a.y0 - b.y0);
+  const orden = [];
+  for (const b of bandas) { b.tramos.sort((a, b2) => a.x0 - b2.x0 || a.y0 - b2.y0); orden.push(...b.tramos); }
+  // Primera celda de cada tramo (la de más a la izquierda y arriba): ahí va la etiqueta y se empieza
+  for (const t of orden) {
+    t.inicio = t.celdas.reduce((m, j) => {
+      const a = [j % w, (j / w) | 0], b = [m % w, (m / w) | 0];
+      return a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]) ? j : m;
+    }, t.celdas[0]);
+  }
+  // Distancia mínima (en puntadas) desde cada tramo al anterior
+  for (let k = 1; k < orden.length; k++) {
+    const A = orden[k - 1], B = orden[k];
+    let min = Infinity;
+    for (const i of A.celdas) {
+      const ax = i % w, ay = (i / w) | 0;
+      for (const j of B.celdas) {
+        const dx = ax - (j % w), dy = ay - ((j / w) | 0), dd = dx * dx + dy * dy;
+        if (dd < min) min = dd;
+      }
+    }
+    B.salto = Math.sqrt(min);
+    B.nuevaLinea = bandas.findIndex(b => b.tramos.includes(B)) !== bandas.findIndex(b => b.tramos.includes(A));
+  }
+  // Pespunte: cada cuadro es un agujero (su esquina superior izquierda) y se unen los vecinos.
+  // La diagonal solo se usa si no hay ya un camino recto, para no duplicar trazos.
+  const segs = [];
+  const en = (x, y) => x >= 0 && y >= 0 && x < w && y < h && c[y * w + x];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!c[y * w + x]) continue;
+    let n = 0;
+    if (en(x + 1, y)) { segs.push([x, y, x + 1, y]); n++; }
+    if (en(x, y + 1)) { segs.push([x, y, x, y + 1]); n++; }
+    if (en(x + 1, y + 1) && !en(x + 1, y) && !en(x, y + 1)) { segs.push([x, y, x + 1, y + 1]); n++; }
+    if (en(x - 1, y + 1) && !en(x - 1, y) && !en(x, y + 1)) { segs.push([x, y, x - 1, y + 1]); n++; }
+    // Puntada suelta (sin vecinos): una diagonal corta
+    if (!n && !en(x - 1, y) && !en(x, y - 1) && !en(x - 1, y - 1) && !en(x + 1, y - 1)) segs.push([x, y, x + 1, y + 1]);
+  }
+  return { orden, segs, w };
+}
+
+// ===================== Cálculos: puntadas, hilo y tiempo =====================
+function metricas(d, cmPunto) {
+  const a = d.analisis, hebras = +$('hebras').value, pes = tecnica() === 'pespunte';
+  const papel = modo() === 'papel';
+  const umbral = papel ? 4 : 2;                                  // cm que puede cruzar el hilo por detrás
+  let celdas = 0; for (const v of d.c) celdas += v;
+  // Hebra por puntada (cm): cruz = 2 diagonales delante + 2 lados detrás; pespunte = largo delante + detrás
+  let cmHebra;
+  if (pes) cmHebra = a.segs.reduce((s, g) => s + Math.hypot(g[2] - g[0], g[3] - g[1]), 0) * cmPunto * 2;
+  else cmHebra = celdas * (2 * Math.SQRT2 + 2) * cmPunto;
+  let cortes = 1, cruces = 0;
+  const pasos = a.orden.map((t, k) => {
+    const cm = k ? t.salto * cmPunto : 0;
+    const corta = k > 0 && (t.nuevaLinea || cm > umbral);
+    if (corta) cortes++; else if (k) cruces += cm;
+    return { n: k + 1, puntadas: t.celdas.length, cm, corta, nuevaLinea: !!t.nuevaLinea };
+  });
+  // 25 % de margen por desperdicio + recorridos por detrás + 6 cm de cola en cada inicio
+  const totalCm = (cmHebra * 1.25 + cruces + cortes * 6) * hebras;
+  const madejaCm = 800 * 6;                                     // madeja DMC: 8 m de 6 hebras
+  const puntadas = pes ? a.segs.length : celdas;
+  const ritmo = pes ? [200, 400] : [120, 250];                  // puntadas por hora (de principiante a con práctica)
+  let horas = [puntadas / ritmo[1], puntadas / ritmo[0]];
+  if (papel) {                                                   // perforar: unos 3 s por agujero
+    const agujeros = pes ? new Set(a.segs.flatMap(g => [g[0] + ',' + g[1], g[2] + ',' + g[3]])).size : celdas * 2;
+    horas = horas.map(hh => hh + agujeros * 3 / 3600);
+  }
+  return { puntadas, celdas, totalCm, madejas: Math.max(1, Math.ceil(totalCm / madejaCm)),
+           fraccion: totalCm / madejaCm, horas, cortes, pasos, umbral, hebras };
+}
+const fmtHoras = h => {
+  const m = Math.max(5, Math.round(h * 60 / 5) * 5);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}`;
+};
+
+// ===================== Color DMC más parecido =====================
+// Comparación en espacio Lab (CIE76), que se parece más a cómo percibimos el color que el RGB.
+function aLab(hex) {
+  const n = parseInt(hex.replace('#', ''), 16);
+  let [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => {
+    v /= 255; return v > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92;
+  });
+  const x = (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047, y = r * 0.2126 + g * 0.7152 + b * 0.0722,
+        z = (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883;
+  const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+  return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
+}
+let dmcLab = null;
+function dmcCercano(hex) {
+  if (typeof DMC === 'undefined') return null;
+  dmcLab = dmcLab || DMC.map(c => aLab(c[2]));
+  const L = aLab(hex);
+  let mejor = 0, dmin = Infinity;
+  dmcLab.forEach((l, i) => {
+    const dd = (l[0] - L[0]) ** 2 + (l[1] - L[1]) ** 2 + (l[2] - L[2]) ** 2;
+    if (dd < dmin) { dmin = dd; mejor = i; }
+  });
+  const [codigo, nombre, h] = DMC[mejor];
+  return { codigo, nombre, hex: '#' + h, exacto: Math.sqrt(dmin) < 2 };
+}
+function pintarDmc() {
+  const c = dmcCercano($('color').value), p = $('dmc-info');
+  if (!c) { p.textContent = ''; return; }
+  p.textContent = '';
+  const m = el('span', 'muestra-dmc'); m.style.background = c.hex;
+  p.append(m, `Hilo más parecido: DMC ${c.codigo} (${c.nombre})`);
+  $('btn-dmc').hidden = c.exacto;
+}
+
+// ===================== Progreso (puntadas ya bordadas) =====================
+// Se guarda en el navegador, ligado a este diseño concreto: si cambias el texto, empieza de cero.
+let progreso = { clave: '', hechas: new Set() };
+function claveDiseno(d) {
+  let hsh = 2166136261;
+  for (let i = 0; i < d.c.length; i++) if (d.c[i]) { hsh ^= i; hsh = Math.imul(hsh, 16777619); }
+  return `${d.w}x${d.h}-${(hsh >>> 0).toString(36)}`;
+}
+function cargarProgreso(d) {
+  const clave = claveDiseno(d), g = almacen.leer('pc-progreso', null);
+  progreso = { clave, hechas: new Set(g && g.clave === clave ? g.hechas : []) };
+}
+function guardarProgreso() {
+  if (progreso.hechas.size) almacen.escribir('pc-progreso', { clave: progreso.clave, hechas: [...progreso.hechas] });
+  else almacen.borrar('pc-progreso');
+}
+function pintarProgreso(d) {
+  let total = 0; for (const v of d.c) total += v;
+  const n = progreso.hechas.size;
+  $('progreso-texto').textContent = n
+    ? `Llevas ${n} de ${total} cuadros bordados (${Math.round(n / total * 100)} %).`
+    : 'Toca o haz clic en un cuadro del patrón para marcarlo como bordado.';
+  $('btn-reiniciar-progreso').hidden = !n;
+}
+
 // ===================== Vista previa (bordado simulado) =====================
 function dibujarPreview(d, color) {
   const cv = $('preview');
   const t = Math.max(6, Math.min(14, Math.floor(1400 / d.w)));   // tamaño de cuadro en pantalla
   cv.width = d.w * t; cv.height = d.h * t;
   const ctx = cv.getContext('2d');
-  ctx.fillStyle = '#efeae0'; ctx.fillRect(0, 0, cv.width, cv.height);
-  // Agujeros de la tela aida
-  ctx.fillStyle = '#d9d1c2';
-  for (let y = 0; y <= d.h; y++) for (let x = 0; x <= d.w; x++) ctx.fillRect(x * t - 1, y * t - 1, 2, 2);
-  // Cada puntada: dos diagonales, la de encima un poco más clara
+  const papel = modo() === 'papel';
+  ctx.fillStyle = papel ? '#fbfaf7' : '#efeae0'; ctx.fillRect(0, 0, cv.width, cv.height);
   const oscuro = mezclar(color, '#000000', 0.35), claro = mezclar(color, '#ffffff', 0.18);
   ctx.lineCap = 'round';
+  if (tecnica() === 'pespunte') {
+    // Solo los agujeros que se usan (en papel no hay más)
+    if (!papel) {
+      ctx.fillStyle = '#d9d1c2';
+      for (let y = 0; y <= d.h; y++) for (let x = 0; x <= d.w; x++) ctx.fillRect(x * t - 1, y * t - 1, 2, 2);
+    }
+    for (const [lw, col] of [[t * 0.36, oscuro], [t * 0.24, color]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+      for (const [x1, y1, x2, y2] of d.analisis.segs) { ctx.moveTo(x1 * t, y1 * t); ctx.lineTo(x2 * t, y2 * t); }
+      ctx.stroke();
+    }
+    return;
+  }
+  // Agujeros de la tela aida
+  ctx.fillStyle = '#d9d1c2';
+  if (!papel) for (let y = 0; y <= d.h; y++) for (let x = 0; x <= d.w; x++) ctx.fillRect(x * t - 1, y * t - 1, 2, 2);
+  // Cada puntada: dos diagonales, la de encima un poco más clara
   const p = t * 0.14;
   for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) {
     if (!d.c[y * d.w + x]) continue;
@@ -181,21 +370,28 @@ function dibujarPreview(d, color) {
 
 // ===================== Patrón (cuadrícula numerada) =====================
 // Dibuja el trozo [c0,c1) × [f0,f1) del diseño. La numeración y el centro son globales,
-// así las hojas impresas encajan entre sí.
-function dibujarHoja(d, color, c0, c1, f0, f1, t = 16) {
+// así las hojas impresas encajan entre sí. Con "hechas" se marcan en gris las puntadas ya bordadas.
+const HOJA_M = { izq: 38, sup: 34, der: 10, inf: 10 };          // márgenes para la numeración
+function dibujarHoja(d, color, c0, c1, f0, f1, t = 16, hechas = null) {
   const cols = c1 - c0, filas = f1 - f0;
-  const mI = 38, mS = 34, mD = 10, mInf = 10;          // márgenes para la numeración
   const cv = document.createElement('canvas');
-  cv.width = mI + cols * t + mD; cv.height = mS + filas * t + mInf;
+  cv.width = HOJA_M.izq + cols * t + HOJA_M.der; cv.height = HOJA_M.sup + filas * t + HOJA_M.inf;
   const ctx = cv.getContext('2d');
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
-  const ox = mI, oy = mS;
+  const ox = HOJA_M.izq, oy = HOJA_M.sup;
+  const pes = tecnica() === 'pespunte';
+  const hecha = i => hechas && hechas.has(i);
 
-  // Cuadros con puntada
+  // Cuadros con puntada (en pespunte, un fondo suave para ver por dónde va el trazo)
   for (let y = f0; y < f1; y++) for (let x = c0; x < c1; x++) {
-    if (!d.c[y * d.w + x]) continue;
+    const i = y * d.w + x;
+    if (!d.c[i]) continue;
     const X = ox + (x - c0) * t, Y = oy + (y - f0) * t;
-    ctx.fillStyle = color; ctx.fillRect(X, Y, t, t);
+    if (pes) {
+      if (hecha(i)) { ctx.fillStyle = '#e4e4e4'; ctx.fillRect(X, Y, t, t); }
+      continue;
+    }
+    ctx.fillStyle = hecha(i) ? '#c9c9c9' : color; ctx.fillRect(X, Y, t, t);
     ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1, t * 0.09);
     const p = t * 0.27;
     ctx.beginPath(); ctx.moveTo(X + p, Y + p); ctx.lineTo(X + t - p, Y + t - p);
@@ -204,17 +400,38 @@ function dibujarHoja(d, color, c0, c1, f0, f1, t = 16) {
   // Rejilla: fina cada cuadro, gruesa cada 10
   for (let x = c0; x <= c1; x++) {
     const g = x % 10 === 0;
-    ctx.strokeStyle = g ? '#000' : '#a9a9a9'; ctx.lineWidth = g ? 1.6 : 0.6;
+    ctx.strokeStyle = g ? '#000' : '#b5b5b5'; ctx.lineWidth = g ? 1.6 : 0.6;
     const X = ox + (x - c0) * t + 0.5;
     ctx.beginPath(); ctx.moveTo(X, oy); ctx.lineTo(X, oy + filas * t); ctx.stroke();
   }
   for (let y = f0; y <= f1; y++) {
     const g = y % 10 === 0;
-    ctx.strokeStyle = g ? '#000' : '#a9a9a9'; ctx.lineWidth = g ? 1.6 : 0.6;
+    ctx.strokeStyle = g ? '#000' : '#b5b5b5'; ctx.lineWidth = g ? 1.6 : 0.6;
     const Y = oy + (y - f0) * t + 0.5;
     ctx.beginPath(); ctx.moveTo(ox, Y); ctx.lineTo(ox + cols * t, Y); ctx.stroke();
   }
   ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(ox, oy, cols * t, filas * t);
+
+  // Pespunte: líneas de agujero a agujero, encima de la rejilla
+  if (pes) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ox, oy, cols * t, filas * t); ctx.clip();
+    ctx.lineCap = 'round'; ctx.lineWidth = Math.max(2, t * 0.22);
+    for (const [x1, y1, x2, y2] of d.analisis.segs) {
+      if (Math.max(x1, x2) < c0 || Math.min(x1, x2) > c1 || Math.max(y1, y2) < f0 || Math.min(y1, y2) > f1) continue;
+      const i = y1 * d.w + x1;
+      ctx.strokeStyle = hecha(i) ? '#a8a8a8' : color;
+      ctx.beginPath();
+      ctx.moveTo(ox + (x1 - c0) * t, oy + (y1 - f0) * t); ctx.lineTo(ox + (x2 - c0) * t, oy + (y2 - f0) * t);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#000';
+    for (const [x1, y1, x2, y2] of d.analisis.segs) for (const [x, y] of [[x1, y1], [x2, y2]]) {
+      if (x < c0 || x > c1 || y < f0 || y > f1) continue;
+      ctx.beginPath(); ctx.arc(ox + (x - c0) * t, oy + (y - f0) * t, Math.max(1.5, t * 0.09), 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
 
   // Numeración
   ctx.fillStyle = '#000'; ctx.font = '12px system-ui, sans-serif';
@@ -236,39 +453,165 @@ function dibujarHoja(d, color, c0, c1, f0, f1, t = 16) {
     ctx.beginPath(); ctx.moveTo(ox, Y); ctx.lineTo(ox + cols * t, Y); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(ox - 1, Y); ctx.lineTo(ox - 14, Y - 6); ctx.lineTo(ox - 14, Y + 6); ctx.fill();
   }
+
+  // Número de cada tramo, en un círculo azul junto a su primera puntada (el orden sugerido)
+  const r = Math.max(7, t * 0.45);
+  ctx.font = `600 ${Math.round(r * 1.15)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  d.analisis.orden.forEach((tr, k) => {
+    const x = tr.inicio % d.w, y = (tr.inicio / d.w) | 0;
+    if (x < c0 || x >= c1 || y < f0 || y >= f1) return;
+    const X = ox + (x - c0) * t - r * 0.6, Y = oy + (y - f0) * t - r * 0.6;
+    ctx.fillStyle = '#1f5fbf'; ctx.beginPath(); ctx.arc(X, Y, r, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(k + 1, X, Y + 0.5);
+  });
   return cv;
+}
+
+// Reparte el patrón en hojas de tamaño parecido (cortes en múltiplos de 10)
+function trocear(d, maxC, maxF) {
+  const nC = Math.ceil(d.w / maxC), nF = Math.ceil(d.h / maxF);
+  const paso = (total, n) => n === 1 ? total : Math.ceil(total / n / 10) * 10;
+  const pc = paso(d.w, nC), pf = paso(d.h, nF);
+  const hojas = [];
+  for (let f0 = 0; f0 < d.h; f0 += pf) for (let c0 = 0; c0 < d.w; c0 += pc)
+    hojas.push({ c0, c1: Math.min(d.w, c0 + pc), f0, f1: Math.min(d.h, f0 + pf) });
+  return hojas;
 }
 
 function dibujarPaginas(d, color) {
   const cont = $('paginas');
   cont.innerHTML = '';
-  // Repartimos columnas y filas en hojas de tamaño parecido (cortes en múltiplos de 10
-  // para que coincidan con las líneas gruesas y no queden hojas con una tira suelta)
-  const nCols = Math.ceil(d.w / PAG_COLS), nFilas = Math.ceil(d.h / PAG_FILAS);
-  const paso = (total, n) => n === 1 ? total : Math.ceil(total / n / 10) * 10;
-  const pc = paso(d.w, nCols), pf = paso(d.h, nFilas);
-  const total = Math.ceil(d.w / pc) * Math.ceil(d.h / pf);
-  let n = 0;
-  for (let fy = 0; fy < nFilas; fy++) for (let fx = 0; fx < nCols; fx++) {
-    if (fx * pc >= d.w || fy * pf >= d.h) continue;
-    n++;
-    const c0 = fx * pc, c1 = Math.min(d.w, c0 + pc);
-    const f0 = fy * pf, f1 = Math.min(d.h, f0 + pf);
-    const div = document.createElement('div');
-    div.className = 'pagina';
-    const h3 = document.createElement('h3');
-    h3.textContent = total > 1
-      ? `Hoja ${n} de ${total} · columnas ${c0 + 1}–${c1}, filas ${f0 + 1}–${f1}`
-      : `Patrón completo · ${d.w} × ${d.h} puntadas`;
-    const cv = dibujarHoja(d, color, c0, c1, f0, f1);
+  const hojas = trocear(d, PAG_COLS, PAG_FILAS);
+  hojas.forEach((hj, k) => {
+    const div = el('div', 'pagina');
+    const h3 = el('h3', null, hojas.length > 1
+      ? `Hoja ${k + 1} de ${hojas.length} · columnas ${hj.c0 + 1}–${hj.c1}, filas ${hj.f0 + 1}–${hj.f1}`
+      : `Patrón completo · ${d.w} × ${d.h} cuadros`);
+    const t = 16;
+    const cv = dibujarHoja(d, color, hj.c0, hj.c1, hj.f0, hj.f1, t, progreso.hechas);
     cv.setAttribute('role', 'img');
     cv.setAttribute('aria-label', h3.textContent);
-    const marco = document.createElement('div');
-    marco.className = 'lienzo';
+    cv.classList.add('marcable');
+    // Tocar un cuadro lo marca o desmarca como bordado
+    cv.addEventListener('click', ev => {
+      const r = cv.getBoundingClientRect(), k2 = cv.width / r.width;
+      const x = Math.floor(((ev.clientX - r.left) * k2 - HOJA_M.izq) / t) + hj.c0;
+      const y = Math.floor(((ev.clientY - r.top) * k2 - HOJA_M.sup) / t) + hj.f0;
+      if (x < hj.c0 || x >= hj.c1 || y < hj.f0 || y >= hj.f1) return;
+      const i = y * d.w + x;
+      if (!d.c[i]) return;
+      progreso.hechas.has(i) ? progreso.hechas.delete(i) : progreso.hechas.add(i);
+      guardarProgreso();
+      dibujarPaginas(d, color);
+      pintarProgreso(d);
+    });
+    const marco = el('div', 'lienzo');
     marco.appendChild(cv);
     div.append(h3, marco);
     cont.appendChild(div);
+  });
+}
+
+// ===================== Lista de la compra y tutorial =====================
+const BASTIDORES = [10, 13, 15, 18, 20, 23, 25, 30];                       // Ø en cm
+const MARCOS = [[10, 15], [13, 18], [15, 20], [18, 24], [20, 25], [21, 29.7], [24, 30], [30, 40], [29.7, 42], [40, 50], [50, 70]];
+const AGUJA = { 11: 22, 14: 24, 16: 26, 18: 26 };
+
+function marcoCercano(W, H) {
+  let mejor = null;
+  for (const [a, b] of MARCOS) for (const [w, h] of [[a, b], [b, a]]) {
+    if (w >= W && h >= H && (!mejor || w * h < mejor.w * mejor.h)) mejor = { w, h };
   }
+  return mejor;
+}
+const nombreMarco = m => `${fmt(m.w).replace(',0', '')} × ${fmt(m.h).replace(',0', '')} cm`;
+
+function listaCompra(d, e, o, m) {
+  const papel = modo() === 'papel', items = [];
+  const dmc = dmcCercano($('color').value);
+  const hilo = dmc ? `DMC ${dmc.codigo} (${dmc.nombre})` : 'mouliné del color elegido';
+  if (papel) {
+    const tam = (e.W <= 21 && e.H <= 29.7) || (e.W <= 29.7 && e.H <= 21) ? 'A4' :
+                (e.W <= 29.7 && e.H <= 42) || (e.W <= 42 && e.H <= 29.7) ? 'A3' : `a medida (${fmt(e.W)} × ${fmt(e.H)} cm o más)`;
+    items.push(`Cartulina o papel de 250–300 g/m², mate, tamaño ${tam}.`);
+  } else {
+    const lado = Math.max(e.tw, e.th) + 4;
+    const bast = BASTIDORES.find(b => b >= lado);
+    const tw = Math.max(e.W + 10, (bast || 0) + 6), th = Math.max(e.H + 10, (bast || 0) + 6);
+    items.push(`Tela aida ${o.tela} (o lino de ${o.tela * 2} hilos bordando sobre 2): un trozo de ${Math.ceil(tw)} × ${Math.ceil(th)} cm.`);
+    items.push(bast ? `Bastidor de ${bast} cm de diámetro (cubre todo el texto sin moverlo).`
+                    : 'Bastidor de 20–25 cm que irás moviendo por zonas, o un bastidor de barras.');
+  }
+  items.push(`Hilo: ${hilo} · ${m.madejas} madeja${m.madejas > 1 ? 's' : ''} (gastarás aprox. el ${Math.max(1, Math.round(m.fraccion * 100))} % de ${m.madejas > 1 ? 'ellas' : 'una'}).`);
+  items.push(papel ? 'Aguja de tapicería nº 24, punzón o aguja gruesa para perforar, un corcho o plancha de goma EVA y cinta de carrocero.'
+                   : `Aguja de tapicería (punta roma) nº ${AGUJA[o.tela] || 24}.`);
+  items.push(`Foto impresa a ${fmt(e.fw)} × ${fmt(e.fh)} cm${o.borde > 0 ? ` (con borde: ${fmt(e.pw)} × ${fmt(e.ph)} cm)` : ''}.`);
+  const mc = marcoCercano(e.W, e.H);
+  items.push(mc ? `Marco estándar: ${nombreMarco(mc)}` + (mc.w - e.W > 0.5 || mc.h - e.H > 0.5
+      ? ` (sobran ${fmt(mc.w - e.W)} cm de ancho y ${fmt(mc.h - e.H)} de alto: puedes subir el margen para llenarlo).` : '.')
+    : `Marco a medida de ${fmt(e.W)} × ${fmt(e.H)} cm.`);
+  return items.filter(Boolean);
+}
+
+function pasosTutorial(d, e, o, m) {
+  const papel = modo() === 'papel', pes = tecnica() === 'pespunte';
+  const cx = e.T.x + e.tw / 2, cy = e.T.y + e.th / 2;
+  const P = [];
+  if (papel) {
+    P.push(['Prepara el papel', 'Imprime la «Plantilla para perforar» al 100 % y comprueba que su regla mide 5 cm. Pégala con cinta de carrocero sobre la cartulina, alineando los bordes (o el hueco de la foto).']);
+    P.push(['Perfora', 'Apoya la cartulina sobre el corcho o la goma EVA y pincha cada punto con el punzón, bien recto. Quita la plantilla y mira el papel a contraluz para comprobar que no falta ningún agujero.']);
+  } else {
+    P.push(['Prepara la tela', `Marca el centro del texto: está a ${fmt(cx)} cm del borde izquierdo y ${fmt(cy)} cm del superior de la tela visible (suma los centímetros de reserva que dejes para el bastidor). Dobla la tela o hilvana una cruz suave en ese punto y monta el bastidor con la tela tensa como un tambor.`]);
+  }
+  P.push(['Prepara el hilo', `Corta trozos de ${papel ? 40 : 50} cm como máximo (más largo se enreda${papel ? ' y el papel lo desgasta' : ''}). Separa las ${m.hebras === 1 ? 'hebras una a una y usa 1' : `hebras una a una y vuelve a juntar ${m.hebras}`}: así quedan planas y cubren mejor.`]);
+  if (papel) {
+    P.push(['Empieza sin nudo', 'Saca la aguja por el primer agujero desde detrás dejando 2 cm de cola, y pega la cola en el revés con un trocito de cinta. Un nudo en papel acaba saliéndose por el agujero.']);
+  } else if (m.hebras === 2) {
+    P.push(['Empieza sin nudo (método del lazo)', 'Corta UNA hebra del doble de largo y dóblala por la mitad: enhebra las dos puntas y deja el lazo colgando. Sube la aguja desde detrás en la primera puntada, baja por el agujero siguiente y pasa la aguja por dentro del lazo en el revés. Queda sujeto sin nudo.']);
+  } else {
+    P.push(['Empieza sin nudo', 'Deja 3 cm de cola en el revés y sujétala con la mano mientras haces las primeras 4–5 puntadas por encima de ella. Los nudos se notan como bultos por delante, sobre todo al enmarcar.']);
+  }
+  if (pes) {
+    P.push(['Pespunte', `Cada línea del patrón es una puntada de agujero a agujero. Sube la aguja un agujero por delante, bájala en el final de la puntada anterior y repite: así el trazo queda continuo. Sigue cada letra como si la escribieras, empezando por el círculo azul.${papel ? ' Tira suave: si tensas, el papel se rasga.' : ''}`]);
+  } else {
+    P.push(['Cada cruz', 'Primero la diagonal «/» (de abajo izquierda a arriba derecha) y luego la «\\» por encima. Que la de arriba vaya siempre en el mismo sentido en todo el bordado: es lo que hace que se vea limpio.']);
+    P.push(['El orden', 'En tramos rectos de 3 o más cruces, haz primero todas las «/» de ida y vuelve cerrando con las «\\». En curvas, diagonales y puntadas sueltas, termina cada cruz antes de pasar a la siguiente. Empieza cada letra en su círculo azul.']);
+  }
+  P.push(['Rematar', papel ? 'Cuando acabes un tramo o te queden unos 6 cm de hilo, pasa la aguja por debajo de 2–3 puntadas del revés y pega la punta con cinta.'
+                           : 'Cuando acabes un tramo o te queden unos 8 cm de hilo, pasa la aguja por debajo de 3–4 puntadas del revés, vuelve un poco en sentido contrario y corta al ras. Sin nudos.']);
+  P.push(['Entre letras', `Si la siguiente letra está a menos de ${m.umbral} cm, pasa el hilo por detrás${papel ? '' : ', deslizándolo por debajo de puntadas ya hechas'}. Si está más lejos, remata y empieza de nuevo: un hilo largo por detrás se ${papel ? 'suelta' : 'transparenta'}. Abajo tienes el orden tramo a tramo.`]);
+  P.push(['Al terminar', papel ? 'Cubre el revés con otra cartulina o papel pegado por los bordes para proteger los hilos y las cintas.'
+                               : 'Si hace falta, lávalo a mano con agua fría y plánchalo del revés sobre una toalla, para no aplastar las puntadas. Después, enmárcalo.']);
+  return P;
+}
+
+// Rellena un contenedor con el tutorial completo (se usa en pantalla y en el PDF)
+function construirTutorial(cont, d, e, o, m, compacto) {
+  cont.innerHTML = '';
+  cont.appendChild(el('h3', null, 'Lista de la compra'));
+  const ul = el('ul');
+  for (const t of listaCompra(d, e, o, m)) ul.appendChild(el('li', null, t));
+  cont.appendChild(ul);
+  cont.appendChild(el('h3', null, 'Paso a paso'));
+  const ol = el('ol', 'pasos');
+  for (const [t, txt] of pasosTutorial(d, e, o, m)) {
+    const li = el('li'); li.append(el('strong', null, t + '. '), txt); ol.appendChild(li);
+  }
+  cont.appendChild(ol);
+  cont.appendChild(el('h3', null, `Orden de los tramos (${m.pasos.length})`));
+  cont.appendChild(el('p', 'ayuda', 'Cada tramo es un grupo de puntadas que se tocan (una letra, o el punto de la i). Su número está en el círculo azul del patrón.'));
+  const tl = el('ol', 'tramos');
+  for (const p of m.pasos) {
+    const li = el('li');
+    const antes = p.n === 1 ? 'Empieza aquí. '
+      : p.corta ? (p.nuevaLinea ? 'Nueva línea: remata, corta y empieza de nuevo. ' : `Está a ${fmt(p.cm)} cm: remata, corta y empieza de nuevo. `)
+      : `Está a ${fmt(p.cm)} cm: pasa el hilo por detrás. `;
+    li.append(el('span', p.corta || p.n === 1 ? 'corta' : 'pasa', antes), `${p.puntadas} ${p.puntadas === 1 ? 'cuadro' : 'cuadros'}.`);
+    tl.appendChild(li);
+  }
+  cont.appendChild(tl);
+  if (compacto) cont.classList.add('compacto');
 }
 
 
@@ -394,9 +737,10 @@ function calcularEscena(d, o) {
 function pintarEscena(ctx, e, d, o, ppcm, conGuias) {
   const color = $('color').value;
   // Tela de lino
-  ctx.fillStyle = '#ede6d8'; ctx.fillRect(0, 0, e.W * ppcm, e.H * ppcm);
+  const papel = modo() === 'papel';
+  ctx.fillStyle = papel ? '#fbfaf7' : '#ede6d8'; ctx.fillRect(0, 0, e.W * ppcm, e.H * ppcm);
   const tp = e.cmPunto * ppcm;                     // tamaño de una puntada en píxeles
-  if (tp >= 3) {
+  if (tp >= 3 && !papel) {
     ctx.strokeStyle = 'rgba(120,100,70,.10)'; ctx.lineWidth = 1;
     ctx.beginPath();
     for (let x = 0; x < e.W * ppcm; x += tp) { ctx.moveTo(x, 0); ctx.lineTo(x, e.H * ppcm); }
@@ -420,7 +764,13 @@ function pintarEscena(ctx, e, d, o, ppcm, conGuias) {
     const oscuro = mezclar(color, '#000000', 0.3);
     const p = tp * 0.14;
     ctx.lineCap = 'round';
-    for (let y = MARGEN; y < d.h - MARGEN; y++) for (let x = MARGEN; x < d.w - MARGEN; x++) {
+    if (tecnica() === 'pespunte') {
+      ctx.strokeStyle = color; ctx.lineWidth = Math.max(1, tp * 0.28);
+      ctx.beginPath();
+      const X = x => (e.T.x + (x - MARGEN) * e.cmPunto) * ppcm, Y = y => (e.T.y + (y - MARGEN) * e.cmPunto) * ppcm;
+      for (const [x1, y1, x2, y2] of d.analisis.segs) { ctx.moveTo(X(x1), Y(y1)); ctx.lineTo(X(x2), Y(y2)); }
+      ctx.stroke();
+    } else for (let y = MARGEN; y < d.h - MARGEN; y++) for (let x = MARGEN; x < d.w - MARGEN; x++) {
       if (!d.c[y * d.w + x]) continue;
       const X = (e.T.x + (x - MARGEN) * e.cmPunto) * ppcm, Y = (e.T.y + (y - MARGEN) * e.cmPunto) * ppcm;
       ctx.strokeStyle = tp > 5 ? oscuro : color; ctx.lineWidth = Math.max(1, tp * 0.36);
@@ -439,7 +789,13 @@ function pintarEscena(ctx, e, d, o, ppcm, conGuias) {
   }
 }
 
-let escena = null, escalaPantalla = 1, tocado = false;
+let escena = null, escalaPantalla = 1, tocado = false, esperaTutorial;
+function pintarTutorial() {
+  const cont = $('tutorial');
+  if (!ultimo || !escena) { cont.innerHTML = ''; return; }
+  const o = opcionesComp();
+  construirTutorial(cont, ultimo.d, escena, o, metricas(ultimo.d, escena.cmPunto));
+}
 function dibujarComposicion() {
   const o = opcionesComp();
   $('caja-foto-alto').hidden = !!foto.img;
@@ -460,19 +816,30 @@ function dibujarComposicion() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   pintarEscena(ctx, e, d, o, ppcm, document.activeElement === cv || arrastre);
   pintarMedidas(e, o, d);
+  clearTimeout(esperaTutorial); esperaTutorial = setTimeout(pintarTutorial, 200);
   if (tocado) guardarAjustes();   // solo se guarda cuando la usuaria cambia algo
 }
 
 const fmt = n => n.toFixed(1).replace('.', ',');
 function pintarMedidas(e, o, d) {
   const items = [];
-  if (d) items.push(['Texto bordado', `${fmt(e.tw)} × ${fmt(e.th)} cm`,
-    `${d.w - 2 * MARGEN} × ${d.h - 2 * MARGEN} puntadas en aida ${o.tela}`]);
+  const papel = modo() === 'papel';
+  if (d) {
+    const m = metricas(d, e.cmPunto), pes = tecnica() === 'pespunte';
+    items.push([pes ? 'Puntadas de pespunte' : 'Puntadas de cruz', `${m.puntadas}`,
+      `${m.pasos.length} tramos · ${m.cortes} ${m.cortes === 1 ? 'hilo' : 'veces empiezas hilo'}`]);
+    items.push(['Hilo necesario', `${m.madejas} madeja${m.madejas > 1 ? 's' : ''}`,
+      `unos ${fmt(m.totalCm / 100)} m de hebra con ${m.hebras} hebra${m.hebras > 1 ? 's' : ''} (el ${Math.max(1, Math.round(m.fraccion * 100))} % de una madeja)`]);
+    items.push(['Tiempo estimado', `${fmtHoras(m.horas[0])} – ${fmtHoras(m.horas[1])}`,
+      (papel ? 'incluye perforar; ' : '') + 'de bordar con soltura a ir empezando']);
+    items.push(['Texto bordado', `${fmt(e.tw)} × ${fmt(e.th)} cm`,
+      `${d.w - 2 * MARGEN} × ${d.h - 2 * MARGEN} cuadros a ${fmt(10 / (o.tela / 2.54) / 10 * 10)} mm (aida ${o.tela})`]);
+  }
   items.push(['Imprime la foto a', `${fmt(e.fw)} × ${fmt(e.fh)} cm`,
     o.borde > 0 ? `con borde blanco: papel de ${fmt(e.pw)} × ${fmt(e.ph)} cm` :
     (foto.img ? 'sin borde, recortada al ras' : 'medida libre: al subir la foto se ajusta a su proporción')]);
-  items.push(['Tela visible (marco)', `${fmt(e.W)} × ${fmt(e.H)} cm`,
-    'deja unos 5 cm más por cada lado para el bastidor']);
+  items.push([papel ? 'Papel visible (marco)' : 'Tela visible (marco)', `${fmt(e.W)} × ${fmt(e.H)} cm`,
+    papel ? 'tamaño de la cartulina o de la abertura del marco' : 'deja unos 5 cm más por cada lado para el bastidor']);
   items.push(['Dónde va la foto', `${fmt(e.F.x)} cm · ${fmt(e.F.y)} cm`, 'desde el borde izquierdo y el superior de la tela visible']);
   if (d) items.push(['Dónde empieza el texto', `${fmt(e.T.x)} cm · ${fmt(e.T.y)} cm`, 'desde el borde izquierdo y el superior de la tela visible']);
   if (d) items.push(['Peso del texto', `${Math.round(e.tw / e.pw * 100)} %`, 'del ancho de la foto (agranda la foto para que ocupe menos)']);
@@ -543,7 +910,7 @@ cvComp.addEventListener('keydown', ev => {
 });
 
 // ===================== Guardar y recuperar ajustes =====================
-const CAMPOS = ['frase', 'fuente', 'lineas', 'tela', 'tamano', 'color', 'bn', 'disposicion', 'ajuste', 'foto-ancho', 'foto-alto', 'hueco', 'margen', 'borde'];
+const CAMPOS = ['modo', 'tecnica', 'hebras', 'firma', 'firma-fuente', 'firma-tamano', 'firma-alin', 'frase', 'fuente', 'lineas', 'tela', 'tamano', 'color', 'bn', 'disposicion', 'ajuste', 'foto-ancho', 'foto-alto', 'hueco', 'margen', 'borde'];
 function guardarAjustes() {
   const a = {};
   for (const id of CAMPOS) a[id] = $(id).type === 'checkbox' ? $(id).checked : $(id).value;
@@ -593,21 +960,55 @@ async function generar() {
   const lineas = manual
     ? o.texto.split('\n').map(s => s.trim()).filter(Boolean)
     : repartir(o.texto, o.lineas, o.fuente);
-  const d = componer(lineas, o.fuente, o.tam, o.trazo, o.alin);
+  let d = componer(lineas, o.fuente, o.tam, o.trazo, o.alin);
+  // Firma o segunda frase: se compone aparte con su letra y se añade debajo del texto
+  const firma = $('firma').value.trim();
+  $('firma-tamano-out').textContent = $('firma-tamano').value;
+  if (d && firma) {
+    const ff = $('firma-fuente').value;
+    try { await document.fonts.load(`40px "${ff}"`, firma); } catch (e) {}
+    const f = componer([firma], ff, +$('firma-tamano').value, o.trazo, 'izq');
+    if (f) d = unir(d, f, $('firma-alin').value, Math.max(3, Math.round(o.tam * 0.25)));
+  }
   if (!d) {
     $('info').textContent = 'Escribe una frase para generar el patrón.';
     $('preview').width = 0; $('paginas').innerHTML = '';
-    ultimo = null; dibujarComposicion(); return;
+    ultimo = null; pintarDmc(); dibujarComposicion(); return;
   }
+  d.analisis = analizar(d);
   ultimo = { d, o };
-  let puntadas = 0; for (const v of d.c) puntadas += v;
-  $('info').textContent =
-    `${d.w - 2 * MARGEN} × ${d.h - 2 * MARGEN} puntadas · ${puntadas} puntadas en total` +
-    (lineas.length > 1 ? ` · ${lineas.length} líneas` : '');
+  cargarProgreso(d);
+  $('info').textContent = `Diseño de ${d.w - 2 * MARGEN} × ${d.h - 2 * MARGEN} cuadros` +
+    (lineas.length > 1 ? ` · ${lineas.length} líneas` : '') + (firma ? ' · con firma' : '') +
+    '. Las puntadas, el hilo y el tiempo están debajo de la composición.';
   if (!letraOk) avisar('No se ha podido cargar la letra (¿sin conexión?). Se usa una letra del sistema.');
+  redibujar();
+}
+
+// Junta el texto principal y la firma en un solo diseño (la firma debajo)
+function unir(a, b, alin, hueco) {
+  const aw = a.w - 2 * MARGEN, ah = a.h - 2 * MARGEN, bw = b.w - 2 * MARGEN, bh = b.h - 2 * MARGEN;
+  const W = Math.max(aw, bw) + 2 * MARGEN, H = ah + hueco + bh + 2 * MARGEN;
+  const c = new Uint8Array(W * H);
+  const pegar = (g, gw, gh, x0, y0) => {
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++)
+      if (g.c[(y + MARGEN) * g.w + x + MARGEN]) c[(y0 + y) * W + x0 + x] = 1;
+  };
+  const pos = (w) => MARGEN + (alin === 'izq' ? 0 : alin === 'der' ? Math.max(aw, bw) - w : Math.floor((Math.max(aw, bw) - w) / 2));
+  pegar(a, aw, ah, aw >= bw ? MARGEN : pos(aw), MARGEN);
+  pegar(b, bw, bh, pos(bw), MARGEN + ah + hueco);
+  return { w: W, h: H, c };
+}
+
+// Redibuja todo lo que depende del diseño ya calculado (sin volver a procesar las letras)
+function redibujar() {
+  pintarDmc();
+  if (!ultimo) { dibujarComposicion(); return; }
+  const { d } = ultimo, color = $('color').value;
   dibujarComposicion();
-  dibujarPreview(d, o.color);
-  dibujarPaginas(d, o.color);
+  dibujarPreview(d, color);
+  dibujarPaginas(d, color);
+  pintarProgreso(d);
 }
 
 // Los controles de composición solo redibujan el cuadro (rápido);
@@ -619,7 +1020,14 @@ function alCambiar(ev) {
   if (ev.target.id === 'disposicion' && ev.target.value === 'libre' && escena) {
     libre = { foto: { ...escena.F }, texto: { ...escena.T } };
   }
+  // Al cambiar entre tela y papel se proponen los ajustes típicos de cada uno
+  if (ev.target.id === 'modo' && ev.type === 'change') {
+    const papel = ev.target.value === 'papel';
+    $('tela').value = papel ? '11' : '14';
+    $('tecnica').value = papel ? 'pespunte' : 'cruz';
+  }
   if (ev.target.hasAttribute('data-comp')) { dibujarComposicion(); return; }
+  if (ev.target.hasAttribute('data-dibujo')) { redibujar(); return; }
   clearTimeout(espera); espera = setTimeout(generar, 250);
 }
 $('form').addEventListener('submit', e => e.preventDefault());
@@ -702,11 +1110,9 @@ function imprimirPatron() {
   const celda = 2.7;
   const maxC = Math.floor(A4.apaisada.w / celda / 10) * 10 - 2;          // deja sitio a la numeración
   const maxF = Math.floor((A4.apaisada.h - CAB) / celda / 10) * 10 - 2;
-  const nC = Math.ceil(d.w / maxC), nF = Math.ceil(d.h / maxF);
-  const pc = nC === 1 ? d.w : Math.ceil(d.w / nC / 10) * 10;
-  const pf = nF === 1 ? d.h : Math.ceil(d.h / nF / 10) * 10;
-  const hojasPatron = Math.ceil(d.w / pc) * Math.ceil(d.h / pf);
-  const total = 2 + hojasPatron;
+  const trozos = trocear(d, maxC, maxF);
+  const hojasPatron = trozos.length;
+  const total = 3 + hojasPatron;
   let pag = 0;
   const det = () => `${fraseCorta()} · página ${++pag} de ${total}`;
 
@@ -728,7 +1134,10 @@ function imprimirPatron() {
   fila('Frase', (ultimo.o.texto || '').replace(/\s*\n\s*/g, ' / '));
   fila('Letra', `${ultimo.o.fuente} · tamaño ${ultimo.o.tam} · trazo ${ultimo.o.trazo}`);
   fila('Tela', `Aida ${o.tela} (${(o.tela / 2.54).toFixed(1).replace('.', ',')} puntadas por cm)`);
-  fila('Hilo', color.toUpperCase(), true);
+  const m = metricas(d, e.cmPunto), dmc = dmcCercano(color);
+  fila('Técnica', `${tecnica() === 'pespunte' ? 'Pespunte' : 'Punto de cruz'} sobre ${modo() === 'papel' ? 'papel' : 'tela'} · ${m.hebras} hebra${m.hebras > 1 ? 's' : ''}`);
+  fila('Hilo', `${dmc ? `DMC ${dmc.codigo} (${dmc.nombre})` : color.toUpperCase()} · ${m.madejas} madeja${m.madejas > 1 ? 's' : ''} · unos ${fmt(m.totalCm / 100)} m de hebra`, true);
+  fila('Puntadas', `${m.puntadas} en ${m.pasos.length} tramos · tiempo estimado ${fmtHoras(m.horas[0])} – ${fmtHoras(m.horas[1])}`);
   fila('Texto bordado', `${d.w - 2 * MARGEN} × ${d.h - 2 * MARGEN} puntadas · ${fmt(e.tw)} × ${fmt(e.th)} cm`);
   fila('Foto impresa', `${fmt(e.fw)} × ${fmt(e.fh)} cm` + (o.borde > 0 ? ` (papel ${fmt(e.pw)} × ${fmt(e.ph)} cm)` : ''));
   fila('Tela visible', `${fmt(e.W)} × ${fmt(e.H)} cm (+5 cm por lado para el bastidor)`);
@@ -737,9 +1146,9 @@ function imprimirPatron() {
   dl.appendChild(el('h2', null, 'Cómo usarlo'));
   const ol = el('ol');
   for (const t of [
-    'Marca el centro de la zona del texto en la tela (las flechas del patrón señalan ese centro).',
-    'Borda desde el centro hacia fuera; cada cuadro coloreado es una puntada.',
-    'Las líneas gruesas van cada 10 puntadas y la numeración continúa entre hojas.'
+    'En la página siguiente tienes la lista de la compra y el paso a paso.',
+    'Los círculos azules del patrón numeran los tramos en el orden sugerido.',
+    'Las líneas gruesas van cada 10 cuadros y la numeración continúa entre hojas; las flechas marcan el centro.'
   ]) ol.appendChild(el('li', null, t));
   dl.appendChild(ol);
   res.append(caja, dl);
@@ -751,11 +1160,16 @@ function imprimirPatron() {
   const im2 = new Image(); im2.alt = 'Vista previa'; im2.src = $('preview').toDataURL('image/png');
   c2.appendChild(im2); h2.appendChild(c2);
 
-  // 3. Hojas de la cuadrícula
+  // 3. Cómo bordarlo: lista de la compra, pasos y orden de tramos (en tres columnas)
+  const ht = nuevaHoja('apaisada', 'Cómo bordarlo', det());
+  const tut = el('div', 'tut-print');
+  construirTutorial(tut, d, e, o, metricas(d, e.cmPunto), true);
+  ht.appendChild(tut);
+
+  // 4. Hojas de la cuadrícula
   let n = 0;
-  for (let f0 = 0; f0 < d.h; f0 += pf) for (let c0 = 0; c0 < d.w; c0 += pc) {
+  for (const { c0, c1, f0, f1 } of trozos) {
     n++;
-    const c1 = Math.min(d.w, c0 + pc), f1 = Math.min(d.h, f0 + pf);
     const h = nuevaHoja('apaisada',
       hojasPatron > 1 ? `Patrón · hoja ${n} de ${hojasPatron}` : 'Patrón',
       `columnas ${c0 + 1}–${c1} · filas ${f0 + 1}–${f1} · ${det()}`);
@@ -791,7 +1205,13 @@ function imprimirPlantilla() {
   // Agujeros: las 4 esquinas de cada puntada (sin repetir) y las diagonales en gris
   const agujeros = new Set();
   let lineas = '';
-  for (let y = MARGEN; y < d.h - MARGEN; y++) for (let x = MARGEN; x < d.w - MARGEN; x++) {
+  if (tecnica() === 'pespunte') {
+    // En pespunte solo hacen falta los agujeros por donde pasa el trazo
+    for (const [x1, y1, x2, y2] of d.analisis.segs) {
+      agujeros.add(`${x1 - MARGEN},${y1 - MARGEN}`); agujeros.add(`${x2 - MARGEN},${y2 - MARGEN}`);
+      lineas += `M${n1(e.T.x * 10 + (x1 - MARGEN) * mmP)} ${n1(e.T.y * 10 + (y1 - MARGEN) * mmP)}L${n1(e.T.x * 10 + (x2 - MARGEN) * mmP)} ${n1(e.T.y * 10 + (y2 - MARGEN) * mmP)}`;
+    }
+  } else for (let y = MARGEN; y < d.h - MARGEN; y++) for (let x = MARGEN; x < d.w - MARGEN; x++) {
     if (!d.c[y * d.w + x]) continue;
     const cx = x - MARGEN, cy = y - MARGEN;
     for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) agujeros.add(`${cx + a},${cy + b}`);
@@ -849,6 +1269,16 @@ function imprimirPlantilla() {
 $('btn-imprimir').addEventListener('click', imprimirPatron);
 $('btn-plantilla').addEventListener('click', imprimirPlantilla);
 
+$('btn-dmc').addEventListener('click', () => {
+  const c = dmcCercano($('color').value);
+  if (!c) return;
+  $('color').value = c.hex; tocado = true; redibujar();
+});
+$('btn-reiniciar-progreso').addEventListener('click', () => {
+  progreso.hechas.clear(); guardarProgreso();
+  if (ultimo) { dibujarPaginas(ultimo.d, $('color').value); pintarProgreso(ultimo.d); }
+});
+
 // ===================== Borrar lo guardado =====================
 // Confirmación sin ventanas emergentes: hay que pulsar dos veces en 4 segundos
 let confirmando = null;
@@ -864,7 +1294,7 @@ $('btn-borrar-todo').addEventListener('click', ev => {
   $('btn-quitar-foto').click();
   $('recordar-foto').checked = false;
   // Se borra al final, porque quitar la foto vuelve a guardar los ajustes al redibujar
-  for (const k of ['pc-ajustes', 'pc-libre', 'pc-foto', 'pc-recordar-foto']) almacen.borrar(k);
+  for (const k of ['pc-ajustes', 'pc-libre', 'pc-foto', 'pc-recordar-foto', 'pc-progreso']) almacen.borrar(k);
   location.reload();
 });
 

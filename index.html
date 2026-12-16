@@ -64,7 +64,7 @@
   form h2:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
   label { font-weight: 600; font-size: .92rem; display: block; margin-bottom: .25rem; }
   .ayuda { font-size: .8rem; color: var(--suave); margin: .2rem 0 0; }
-  textarea, select, input[type=number] {
+  textarea, select, input[type=number], input[type=text] {
     width: 100%; font: inherit; font-size: 16px; padding: .55rem .65rem; border: 1px solid #cbbfae;
     border-radius: 8px; background: #fff; color: var(--texto);
   }
@@ -108,6 +108,20 @@
   .resultado section + section { margin-top: 1.75rem; }
   footer { text-align: center; color: var(--suave); font-size: .85rem; padding: 1.5rem 1rem 2rem; }
   footer p { margin: .35rem 0; }
+  .muestra-dmc { display: inline-block; width: 1rem; height: 1rem; border-radius: 4px; border: 1px solid rgba(0,0,0,.3); vertical-align: -3px; margin-right: .4rem; }
+  #btn-dmc { margin-top: .3rem; }
+  .tutorial h3 { font-size: 1rem; margin: 1.1rem 0 .4rem; color: var(--rojo-osc); }
+  .tutorial h3:first-child { margin-top: 0; }
+  .tutorial ul, .tutorial ol { margin: 0; padding-left: 1.3rem; }
+  .tutorial li { margin: .3rem 0; }
+  .tutorial ol.tramos { columns: 2 16rem; column-gap: 2rem; font-size: .9rem; }
+  .tutorial ol.tramos li { break-inside: avoid; }
+  .tutorial ol.tramos li::marker { color: #1f5fbf; font-weight: 700; }
+  .tutorial .corta { color: var(--rojo-osc); font-weight: 600; }
+  .tutorial .pasa { color: #2d6a3e; }
+  .progreso { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: .5rem; }
+  .progreso p { margin: 0; font-size: .92rem; }
+  canvas.marcable { cursor: pointer; }
   footer a { color: var(--rojo-osc); text-decoration: underline; }
   footer a:hover { text-decoration-thickness: 2px; }
 
@@ -143,6 +157,13 @@
     .resumen ol { margin: 0; padding-left: 5mm; grid-column: 1 / -1; }
     .muestra { display: inline-block; width: 4mm; height: 4mm; border: .2mm solid #000; vertical-align: -.6mm; margin-right: 1.5mm; }
     .plantilla svg { display: block; }
+    .tut-print { flex: 1; min-height: 0; column-count: 3; column-gap: 7mm; column-fill: auto; font-size: 8pt; line-height: 1.3; }
+    .tut-print h3 { font: 600 10pt Georgia, serif; margin: 0 0 1.5mm; break-after: avoid; }
+    .tut-print h3 ~ h3 { margin-top: 3mm; }
+    .tut-print ul, .tut-print ol { margin: 0; padding-left: 4mm; }
+    .tut-print li { margin: 0 0 1mm; break-inside: avoid; }
+    .tut-print .ayuda { margin: 0 0 1.5mm; font-size: 7.5pt; color: #444; }
+    .tut-print .corta { font-weight: 600; }
   }
 </style>
 </head>
@@ -154,6 +175,33 @@
 
 <main>
   <form class="panel" id="form">
+    <h2>Bordado</h2>
+    <div class="fila">
+      <div>
+        <label for="modo">Vas a bordar sobre</label>
+        <select id="modo" data-dibujo>
+          <option value="tela">Tela</option>
+          <option value="papel">Papel o cartulina</option>
+        </select>
+      </div>
+      <div>
+        <label for="tecnica">Puntada</label>
+        <select id="tecnica" data-dibujo>
+          <option value="cruz">Punto de cruz</option>
+          <option value="pespunte">Pespunte (línea)</option>
+        </select>
+      </div>
+    </div>
+    <div>
+      <label for="hebras">Hebras de hilo</label>
+      <select id="hebras" data-dibujo>
+        <option value="1">1 hebra (trazo muy fino)</option>
+        <option value="2" selected>2 hebras (lo habitual)</option>
+        <option value="3">3 hebras (trazo grueso)</option>
+      </select>
+      <p class="ayuda">El pespunte es una línea continua, como la letra de la foto de ejemplo; en papel es lo más recomendable porque necesita la mitad de agujeros.</p>
+    </div>
+
     <h2>Texto</h2>
     <div>
       <label for="frase">Frase</label>
@@ -215,7 +263,37 @@
 
     <div>
       <label for="color">Color del hilo</label>
-      <input type="color" id="color" value="#c41e3a">
+      <input type="color" id="color" value="#c41e3a" data-dibujo>
+      <p class="ayuda" id="dmc-info" aria-live="polite"></p>
+      <button type="button" class="sec" id="btn-dmc" hidden>Usar el tono DMC exacto</button>
+    </div>
+
+    <div>
+      <label for="firma">Firma o segunda frase (opcional)</label>
+      <input type="text" id="firma" placeholder="Por ejemplo: Mireia, 2026" autocomplete="off">
+    </div>
+    <div class="fila">
+      <div>
+        <label for="firma-fuente">Letra de la firma</label>
+        <select id="firma-fuente">
+        <option value="Caveat">Caveat · manuscrita suelta</option>
+        <option value="Kalam">Kalam · manuscrita clara</option>
+        <option value="Dancing Script" selected>Dancing Script · caligráfica</option>
+        <option value="Courier Prime">Courier Prime · máquina de escribir</option>
+        </select>
+      </div>
+      <div>
+        <label for="firma-alin">Posición</label>
+        <select id="firma-alin">
+          <option value="izq">Debajo, a la izquierda</option>
+          <option value="centro">Debajo, centrada</option>
+          <option value="der" selected>Debajo, a la derecha</option>
+        </select>
+      </div>
+    </div>
+    <div>
+      <label for="firma-tamano">Tamaño de la firma: <output id="firma-tamano-out" for="firma-tamano">18</output></label>
+      <input type="range" id="firma-tamano" min="14" max="40" step="1" value="18">
     </div>
 
     <h2>Foto y composición</h2>
@@ -278,7 +356,7 @@
     </div>
 
     <h2>Tus datos</h2>
-    <p class="ayuda">Esta herramienta solo guarda en tu navegador la frase, los ajustes y, si lo pides, la foto. Nada sale de tu dispositivo.</p>
+    <p class="ayuda">Esta herramienta solo guarda en tu navegador la frase, los ajustes, las puntadas que marcas como hechas y, si lo pides, la foto. Nada sale de tu dispositivo.</p>
     <button type="button" class="sec" id="btn-borrar-todo">Borrar lo guardado en este navegador</button>
   </form>
 
@@ -306,8 +384,17 @@
     </section>
 
     <section>
+      <h2>Cómo bordarlo</h2>
+      <div id="tutorial" class="tutorial"></div>
+    </section>
+
+    <section>
       <h2>Patrón</h2>
-      <p class="ayuda" style="margin-top:-.3rem">Cada cuadro es un punto de cruz. Líneas gruesas cada 10 puntadas; las flechas y la línea roja marcan el centro del texto. Si el patrón es grande, se divide en hojas numeradas para imprimir.</p>
+      <p class="ayuda" style="margin-top:-.3rem">En punto de cruz, cada cuadro de color es una cruz; en pespunte, cada línea va de agujero a agujero. Los círculos azules numeran los tramos en el orden sugerido. Líneas gruesas cada 10 cuadros; las flechas y la línea roja marcan el centro.</p>
+      <div class="progreso">
+        <p id="progreso-texto" aria-live="polite"></p>
+        <button type="button" class="sec" id="btn-reiniciar-progreso" hidden>Reiniciar progreso</button>
+      </div>
       <div id="paginas"></div>
     </section>
   </div>
@@ -319,10 +406,11 @@
     <a href="privacy">Privacidad</a> ·
     <a href="cookies">Cookies</a>
   </nav>
-  <p>Letras Caveat, Kalam, Dancing Script y Courier Prime bajo licencia SIL Open Font License 1.1 · © 2026 Mireia Jiménez Beltrán</p>
+  <p>Letras Caveat, Kalam, Dancing Script y Courier Prime bajo licencia SIL Open Font License 1.1 · Colores DMC aproximados: datos de <a href="https://makebead.com/">MakeBead</a> (CC BY 4.0) · © 2026 Mireia Jiménez Beltrán</p>
 </footer>
 
 <div id="impresion" aria-hidden="true"></div>
+<script src="dmc.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>
