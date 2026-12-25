@@ -18,6 +18,7 @@
 <style>
   /* Fuentes servidas desde el propio dominio (carpeta fonts/, licencia SIL OFL 1.1).
      El patrón se calcula dibujando la frase con la fuente elegida. */
+
   @font-face { font-family: 'Caveat'; font-style: normal; font-weight: 400; font-display: swap;
     src: url(fonts/caveat-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
   @font-face { font-family: 'Caveat'; font-style: normal; font-weight: 400; font-display: swap;
@@ -226,6 +227,7 @@
         <option value="Kalam">Kalam · manuscrita clara</option>
         <option value="Dancing Script">Dancing Script · caligráfica</option>
         <option value="Courier Prime">Courier Prime · máquina de escribir</option>
+        <option value="Cinzel">Cinzel · azulejo valenciano (romana)</option>
       </select>
     </div>
 
@@ -251,6 +253,7 @@
     <div>
       <label for="tamano">Tamaño de letra: <output id="tamano-out" for="tamano">26</output></label>
       <input type="range" id="tamano" min="14" max="44" step="1" value="26">
+      <p class="ayuda" id="ayuda-fuente" hidden>Cinzel imita las letras romanas de los azulejos valencianos. Solo tiene mayúsculas (las minúsculas salen como mayúsculas pequeñas) y luce mejor con trazo «Relleno» o «Contorno» y tamaño 30 o más. El azul cobalto típico es el DMC 820 o el 796.</p>
       <p class="ayuda">El mínimo es 14 para que la letra se siga leyendo. Si quieres que el texto ocupe menos en el cuadro, agranda la foto: abajo verás a qué tamaño imprimirla.</p>
     </div>
 
@@ -259,6 +262,7 @@
       <div class="opciones">
         <label><input type="radio" name="trazo" value="fino" checked> Fino (1 puntada)</label>
         <label><input type="radio" name="trazo" value="relleno"> Relleno</label>
+        <label><input type="radio" name="trazo" value="contorno"> Contorno</label>
       </div>
     </fieldset>
 
@@ -290,6 +294,7 @@
         <option value="Kalam">Kalam · manuscrita clara</option>
         <option value="Dancing Script" selected>Dancing Script · caligráfica</option>
         <option value="Courier Prime">Courier Prime · máquina de escribir</option>
+        <option value="Cinzel">Cinzel · azulejo valenciano (romana)</option>
         </select>
       </div>
       <div>
@@ -434,7 +439,7 @@
     <a href="privacy">Privacidad</a> ·
     <a href="cookies">Cookies</a>
   </nav>
-  <p>Letras Caveat, Kalam, Dancing Script y Courier Prime bajo licencia SIL Open Font License 1.1 · Colores DMC aproximados: datos de <a href="https://makebead.com/">MakeBead</a> (CC BY 4.0) · © 2026 Mireia Jiménez Beltrán</p>
+  <p>Letras Caveat, Kalam, Dancing Script, Courier Prime y Cinzel bajo licencia SIL Open Font License 1.1 · Colores DMC aproximados: datos de <a href="https://makebead.com/">MakeBead</a> (CC BY 4.0) · © 2026 Mireia Jiménez Beltrán</p>
 </footer>
 
 <div id="impresion" aria-hidden="true"></div>

@@ -87,6 +87,18 @@ function lineaACuadricula(texto, fuente, tam, trazo) {
     for (let y = cy * S; y < (cy + 1) * S; y++) for (let x = cx * S; x < (cx + 1) * S; x++) n += bin[y * w + x];
     celdas[cy * cw + cx] = n >= umbral ? 1 : 0;
   }
+  // Contorno: de la letra rellena se quedan solo los cuadros del borde
+  // (los que tienen algún vecino arriba, abajo o a los lados sin rellenar)
+  if (trazo === 'contorno') {
+    const borde = new Uint8Array(cw * ch);
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+      const i = y * cw + x;
+      if (!celdas[i]) continue;
+      const vacio = (xx, yy) => xx < 0 || yy < 0 || xx >= cw || yy >= ch || !celdas[yy * cw + xx];
+      if (vacio(x - 1, y) || vacio(x + 1, y) || vacio(x, y - 1) || vacio(x, y + 1)) borde[i] = 1;
+    }
+    return recortar(borde, cw, ch);
+  }
   return recortar(celdas, cw, ch);
 }
 
@@ -1306,6 +1318,12 @@ function alCambiar(ev) {
     $('tela').value = papel ? '11' : '14';
     $('tecnica').value = papel ? 'pespunte' : 'cruz';
   }
+  if (ev.target.id === 'fuente' && ev.type === 'change' && ev.target.value === 'Cinzel') {
+    const fino = document.querySelector('input[name=trazo][value=fino]');
+    if (fino.checked) document.querySelector('input[name=trazo][value=relleno]').checked = true;
+    if (+$('tamano').value < 30) $('tamano').value = 32;
+  }
+  $('ayuda-fuente').hidden = $('fuente').value !== 'Cinzel' && $('firma-fuente').value !== 'Cinzel';
   if (ev.target.hasAttribute('data-comp')) { dibujarComposicion(); return; }
   if (ev.target.hasAttribute('data-dibujo')) { redibujar(); return; }
   clearTimeout(espera); espera = setTimeout(generar, 250);
@@ -1580,6 +1598,7 @@ $('btn-borrar-todo').addEventListener('click', ev => {
 
 // ===================== Arranque =====================
 cargarAjustes();
+$('ayuda-fuente').hidden = $('fuente').value !== 'Cinzel' && $('firma-fuente').value !== 'Cinzel';
 // La foto solo se recupera si se pidió recordarla; si quedó de una versión anterior, se borra
 const recordar = almacen.leer('pc-recordar-foto', false) === true;
 $('recordar-foto').checked = recordar;
