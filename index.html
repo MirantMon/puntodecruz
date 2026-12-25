@@ -128,6 +128,16 @@
   .fila3 { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
   .pl-resumen { margin: .5rem 0 0; font-size: .92rem; }
   .pl-resumen.aviso { color: var(--rojo-osc); }
+  .visual-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .disenos-nuevo { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .disenos-nuevo input { flex: 1 1 16rem; }
+  .disenos-lista { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .6rem; }
+  .diseno { display: flex; gap: .8rem; align-items: flex-start; padding: .6rem; border: 1px solid var(--borde); border-radius: 10px; background: #fbf7ef; }
+  .diseno-mini { width: 110px; height: auto; border-radius: 6px; border: 1px solid var(--borde); flex: none; }
+  .diseno-info { display: grid; gap: .2rem; min-width: 0; }
+  .diseno-info .acciones { margin-top: .3rem; }
+  .diseno-info .acciones button { padding: .4rem .7rem; min-height: 2.4rem; font-size: .9rem; }
+  @media (max-width: 520px) { .diseno { flex-direction: column; } .diseno-mini { width: 100%; } }
   button.enlace { background: none; border: 0; padding: 0 .2rem; min-height: 0; color: #1f5fbf; text-decoration: underline; font-weight: 600; font-size: .85rem; }
   button.enlace:hover { background: none; color: #12407f; }
   button:disabled { opacity: .45; cursor: default; }
@@ -378,7 +388,7 @@
     </div>
 
     <h2>Tus datos</h2>
-    <p class="ayuda">Esta herramienta solo guarda en tu navegador la frase, los ajustes, las puntadas que marcas como hechas y, si lo pides, la foto. Nada sale de tu dispositivo.</p>
+    <p class="ayuda">Esta herramienta solo guarda en tu navegador la frase, los ajustes, tus diseños guardados, las puntadas que marcas como hechas y, si lo pides, las fotos. Nada sale de tu dispositivo.</p>
     <button type="button" class="sec" id="btn-borrar-todo">Borrar lo guardado en este navegador</button>
   </form>
 
@@ -423,7 +433,21 @@
       <p class="ayuda">Al imprimir, en el diálogo de la impresora elige escala 100 % o «Tamaño real», nunca «Ajustar a la página». Cada hoja trae una regla que debe medir 5 cm.</p>
     </fieldset>
 
-    <section id="seccion-comp" style="margin-top:1rem">
+    <section id="seccion-disenos" style="margin-top:1rem">
+      <h2>Mis diseños</h2>
+      <p class="ayuda" style="margin-top:-.3rem">Guarda cada prueba con un nombre para volver a ella sin repetir los ajustes. Se queda solo en este navegador.</p>
+      <div class="disenos-nuevo">
+        <label for="diseno-nombre" class="visual-oculto">Nombre del diseño</label>
+        <input type="text" id="diseno-nombre" placeholder="Nombre (por ejemplo: regalo Alicia, versión azul)" autocomplete="off">
+        <button type="button" id="btn-guardar-diseno">Guardar diseño</button>
+      </div>
+      <label class="check" style="margin-top:.4rem"><input type="checkbox" id="diseno-foto" checked> Guardar también la foto (si hay)</label>
+      <p id="disenos-aviso" class="pl-resumen" aria-live="polite"></p>
+      <p id="disenos-vacio" class="ayuda">Todavía no has guardado ningún diseño.</p>
+      <ul id="disenos-lista" class="disenos-lista"></ul>
+    </section>
+
+    <section id="seccion-comp">
       <h2>Composición</h2>
       <p class="ayuda no-print" style="margin-top:-.3rem">Arrastra la foto o el texto para moverlos (pasa a "Libre"). Con el teclado: pulsa Tab hasta el cuadro, elige con <kbd>F</kbd> foto o <kbd>T</kbd> texto y muévelo con las flechas.</p>
       <canvas id="comp" tabindex="0" role="img" aria-label="Composición del cuadro con la foto y el texto bordado"></canvas>

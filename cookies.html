@@ -39,7 +39,7 @@
 <p>No. Esta web no instala cookies propias ni de terceros, ni usa herramientas de analítica, publicidad o redes sociales. Por eso no verás ningún aviso de cookies.</p>
 
 <h2>2. Almacenamiento local del navegador</h2>
-<p>Para que la herramienta funcione cómodamente, guarda algunos datos en el almacenamiento local (<em>localStorage</em>) de tu navegador. Es una tecnología parecida a las cookies, pero los datos <strong>no se envían nunca al servidor</strong>: se quedan en tu dispositivo y solo los lee la propia herramienta.</p>
+<p>Para que la herramienta funcione cómodamente, guarda algunos datos en el almacenamiento local de tu navegador (<em>localStorage</em> e <em>IndexedDB</em>). Es una tecnología parecida a las cookies, pero los datos <strong>no se envían nunca al servidor</strong>: se quedan en tu dispositivo y solo los lee la propia herramienta.</p>
 <div class="tabla">
 <table>
   <thead><tr><th>Clave</th><th>Qué guarda</th><th>Cuándo</th><th>Duración</th></tr></thead>
@@ -47,7 +47,9 @@
     <tr><td>pc-ajustes</td><td>La frase y las opciones elegidas (letra, tamaño, colores, composición)</td><td>Al usar el generador</td><td>Hasta que la borres</td></tr>
     <tr><td>pc-libre</td><td>La posición de la foto y el texto en la composición libre</td><td>Al usar el generador</td><td>Hasta que la borres</td></tr>
     <tr><td>pc-recordar-foto</td><td>Si quieres que se recuerde la foto (sí/no)</td><td>Al marcar o desmarcar la casilla</td><td>Hasta que la borres</td></tr>
-    <tr><td>pc-progreso</td><td>Las puntadas que marcas como ya bordadas en el patrón</td><td>Al marcar un cuadro</td><td>Hasta que la borres o reinicies el progreso</td></tr>
+    <tr><td>pc-progreso</td><td>Las puntadas que marcas como ya bordadas en cada diseño</td><td>Al marcar un cuadro</td><td>Hasta que la borres o reinicies el progreso</td></tr>
+    <tr><td>pc-disenos</td><td>Los diseños que guardas con un nombre (ajustes, posiciones y una miniatura)</td><td>Al pulsar «Guardar diseño»</td><td>Hasta que los borres</td></tr>
+    <tr><td>IndexedDB «puntodecruz»</td><td>Las fotos de los diseños guardados, si marcas «Guardar también la foto»</td><td>Al guardar un diseño con foto</td><td>Hasta que borres el diseño o los datos</td></tr>
     <tr><td>pc-foto</td><td>Una copia reducida de tu foto</td><td>Solo si marcas «Recordar la foto»</td><td>Hasta que desmarques la casilla o la borres</td></tr>
   </tbody>
 </table>

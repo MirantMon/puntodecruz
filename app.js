@@ -327,13 +327,24 @@ function claveDiseno(d) {
   for (let i = 0; i < d.c.length; i++) if (d.c[i]) { hsh ^= i; hsh = Math.imul(hsh, 16777619); }
   return `${d.w}x${d.h}-${(hsh >>> 0).toString(36)}`;
 }
+// Se guarda un registro por diseño, así cada caso guardado conserva su propio progreso
+function leerMapaProgreso() {
+  const g = almacen.leer('pc-progreso', null);
+  if (!g) return {};
+  if (g.clave && Array.isArray(g.hechas)) return { [g.clave]: g.hechas };   // formato antiguo
+  return g;
+}
 function cargarProgreso(d) {
-  const clave = claveDiseno(d), g = almacen.leer('pc-progreso', null);
-  progreso = { clave, hechas: new Set(g && g.clave === clave ? g.hechas : []) };
+  const clave = claveDiseno(d), mapa = leerMapaProgreso();
+  progreso = { clave, hechas: new Set(mapa[clave] || []) };
 }
 function guardarProgreso() {
-  if (progreso.hechas.size) almacen.escribir('pc-progreso', { clave: progreso.clave, hechas: [...progreso.hechas] });
-  else almacen.borrar('pc-progreso');
+  const mapa = leerMapaProgreso();
+  if (progreso.hechas.size) mapa[progreso.clave] = [...progreso.hechas];
+  else delete mapa[progreso.clave];
+  const claves = Object.keys(mapa);
+  for (const k of claves.slice(0, Math.max(0, claves.length - 30))) delete mapa[k];   // máximo 30 diseños
+  if (Object.keys(mapa).length) almacen.escribir('pc-progreso', mapa); else almacen.borrar('pc-progreso');
 }
 function pintarProgreso(d) {
   let total = 0; for (const v of d.c) total += v;
@@ -1200,23 +1211,28 @@ cvComp.addEventListener('keydown', ev => {
 });
 
 // ===================== Guardar y recuperar ajustes =====================
-const CAMPOS = ['modo', 'tecnica', 'hebras', 'firma', 'firma-fuente', 'firma-tamano', 'firma-alin', 'frase', 'fuente', 'lineas', 'tela', 'tamano', 'color', 'bn', 'disposicion', 'ajuste', 'foto-ancho', 'foto-alto', 'hueco', 'margen', 'borde'];
-function guardarAjustes() {
+const CAMPOS = ['modo', 'tecnica', 'hebras', 'firma', 'firma-fuente', 'firma-tamano', 'firma-alin', 'frase', 'fuente', 'lineas', 'tela', 'tamano', 'color', 'bn', 'disposicion', 'ajuste', 'foto-ancho', 'foto-alto', 'hueco', 'margen', 'borde', 'pl-contenido', 'pl-orient', 'pl-escala', 'pl-lineas'];
+function leerAjustes() {
   const a = {};
   for (const id of CAMPOS) a[id] = $(id).type === 'checkbox' ? $(id).checked : $(id).value;
   a.trazo = document.querySelector('input[name=trazo]:checked').value;
   a.alin = document.querySelector('input[name=alin]:checked').value;
-  almacen.escribir('pc-ajustes', a);
-  almacen.escribir('pc-libre', libre);
+  return a;
 }
-function cargarAjustes() {
-  const a = almacen.leer('pc-ajustes', null);
-  if (!a) return;
+function aplicarAjustes(a) {
   for (const id of CAMPOS) if (id in a) { if ($(id).type === 'checkbox') $(id).checked = a[id]; else $(id).value = a[id]; }
   for (const n of ['trazo', 'alin']) {
     const r = document.querySelector(`input[name=${n}][value="${a[n]}"]`);
     if (r) r.checked = true;
   }
+}
+function guardarAjustes() {
+  almacen.escribir('pc-ajustes', leerAjustes());
+  almacen.escribir('pc-libre', libre);
+}
+function cargarAjustes() {
+  const a = almacen.leer('pc-ajustes', null);
+  if (a) aplicarAjustes(a);
 }
 
 // ===================== Flujo principal =====================
@@ -1604,9 +1620,9 @@ function imprimirPlantilla() {
   lanzarImpresion();
 }
 
-for (const id of ['pl-contenido', 'pl-orient', 'pl-escala']) {
+for (const id of ['pl-contenido', 'pl-orient', 'pl-escala', 'pl-lineas']) {
   $(id).addEventListener('input', pintarResumenPlantilla);
-  $(id).addEventListener('change', pintarResumenPlantilla);
+  $(id).addEventListener('change', () => { pintarResumenPlantilla(); guardarAjustes(); });
 }
 $('pl-ajustar').addEventListener('click', () => { $('pl-escala').value = escalaUnaHoja(); pintarResumenPlantilla(); });
 $('pl-real').addEventListener('click', () => { $('pl-escala').value = 100; pintarResumenPlantilla(); });
@@ -1624,6 +1640,150 @@ $('btn-reiniciar-progreso').addEventListener('click', () => {
   if (ultimo) { dibujarPaginas(ultimo.d, $('color').value); pintarProgreso(ultimo.d); }
 });
 
+// ===================== Mis diseños =====================
+// Cada diseño guarda los ajustes, las posiciones de la composición y una miniatura en
+// localStorage. La foto (si se pide) va aparte en IndexedDB, que admite mucho más espacio.
+const fotosGuardadas = {
+  _db: null,
+  abrir() {
+    if (this._db) return Promise.resolve(this._db);
+    return new Promise((ok, mal) => {
+      try {
+        const r = indexedDB.open('puntodecruz', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('fotos');
+        r.onsuccess = () => { this._db = r.result; ok(r.result); };
+        r.onerror = () => mal(r.error);
+      } catch (e) { mal(e); }
+    });
+  },
+  async _op(modoTx, fn) {
+    const db = await this.abrir();
+    return new Promise((ok, mal) => {
+      const tx = db.transaction('fotos', modoTx), req = fn(tx.objectStore('fotos'));
+      tx.oncomplete = () => ok(req && req.result);
+      tx.onerror = () => mal(tx.error);
+    });
+  },
+  poner(id, url) { return this._op('readwrite', st => st.put(url, id)); },
+  leer(id) { return this._op('readonly', st => st.get(id)); },
+  quitar(id) { return this._op('readwrite', st => st.delete(id)).catch(() => {}); },
+  borrarTodo() {
+    if (this._db) { this._db.close(); this._db = null; }
+    return new Promise(ok => {
+      try { const r = indexedDB.deleteDatabase('puntodecruz'); r.onsuccess = r.onerror = r.onblocked = () => ok(); }
+      catch { ok(); }
+    });
+  }
+};
+
+const leerDisenos = () => almacen.leer('pc-disenos', []);
+
+function miniatura() {
+  const o = opcionesComp(), e = calcularEscena(ultimo?.d || null, o);
+  const ppcm = 220 / e.W;
+  const c = document.createElement('canvas');
+  c.width = 220; c.height = Math.max(1, Math.round(e.H * ppcm));
+  pintarEscena(c.getContext('2d'), e, ultimo?.d || null, o, ppcm, false);
+  return c.toDataURL('image/jpeg', 0.7);
+}
+function avisoDisenos(t, error) {
+  const p = $('disenos-aviso');
+  p.textContent = t; p.classList.toggle('aviso', !!error);
+}
+
+async function guardarDiseno(idExistente) {
+  if (!ultimo) return;
+  const lista = leerDisenos();
+  const previo = idExistente ? lista.find(x => x.id === idExistente) : null;
+  const nombre = previo ? previo.nombre
+    : ($('diseno-nombre').value.trim() || (ultimo.o.texto || 'Diseño').replace(/\s+/g, ' ').trim().slice(0, 40));
+  const conFoto = !!foto.url && $('diseno-foto').checked;
+  const reg = {
+    id: previo ? previo.id : Date.now().toString(36),
+    nombre, fecha: new Date().toISOString(),
+    ajustes: leerAjustes(), libre: JSON.parse(JSON.stringify(libre)),
+    mini: miniatura(), conFoto
+  };
+  let error = false;
+  if (conFoto) {
+    try { await fotosGuardadas.poner(reg.id, foto.url); }
+    catch { reg.conFoto = false; error = true; avisoDisenos('No se ha podido guardar la foto en este navegador; el diseño se guarda sin ella.', true); }
+  } else if (previo && previo.conFoto) fotosGuardadas.quitar(reg.id);
+  if (!almacen.escribir('pc-disenos', [reg, ...lista.filter(x => x.id !== reg.id)])) {
+    avisoDisenos('Este navegador no deja guardar datos: el diseño solo durará mientras no cierres la página.', true);
+  } else if (!error) {
+    avisoDisenos(previo ? `«${nombre}» actualizado.` : `«${nombre}» guardado.`);
+  }
+  $('diseno-nombre').value = '';
+  pintarDisenos();
+}
+
+async function abrirDiseno(id, conPdf) {
+  const reg = leerDisenos().find(x => x.id === id);
+  if (!reg) return;
+  aplicarAjustes(reg.ajustes);
+  if (reg.libre) libre = JSON.parse(JSON.stringify(reg.libre));
+  // Si se guardó con foto, se recupera; si no, se mantiene la foto que haya ahora
+  if (reg.conFoto) {
+    try {
+      const url = await fotosGuardadas.leer(id);
+      if (url) await prepararFoto(url);
+    } catch { avisoDisenos('No se ha podido recuperar la foto de este diseño.', true); }
+  }
+  tocado = true;
+  $('ayuda-fuente').hidden = $('fuente').value !== 'Cinzel' && $('firma-fuente').value !== 'Cinzel';
+  await generar();
+  guardarAjustes();
+  avisoDisenos(`Abierto «${reg.nombre}».`);
+  if (conPdf) imprimirPatron();
+  else $('seccion-comp').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function borrarDiseno(id) {
+  almacen.escribir('pc-disenos', leerDisenos().filter(x => x.id !== id));
+  fotosGuardadas.quitar(id);
+  pintarDisenos();
+}
+
+// Botón que pide una segunda pulsación en 4 segundos para confirmar (sin ventanas emergentes)
+function botonConfirmar(texto, accion) {
+  const b = el('button', 'sec', texto); b.type = 'button';
+  let t = null;
+  b.addEventListener('click', () => {
+    if (!t) { b.textContent = '¿Seguro? Pulsa otra vez'; t = setTimeout(() => { b.textContent = texto; t = null; }, 4000); return; }
+    clearTimeout(t); t = null; b.textContent = texto; accion();
+  });
+  return b;
+}
+
+function pintarDisenos() {
+  const lista = leerDisenos(), ul = $('disenos-lista');
+  ul.innerHTML = '';
+  $('disenos-vacio').hidden = lista.length > 0;
+  for (const reg of lista) {
+    const li = el('li', 'diseno');
+    const img = new Image(); img.src = reg.mini; img.alt = ''; img.className = 'diseno-mini';
+    const info = el('div', 'diseno-info');
+    const f = new Date(reg.fecha);
+    info.append(el('strong', null, reg.nombre),
+      el('span', 'ayuda', `${f.toLocaleDateString('es-ES')} ${f.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · ${reg.ajustes.fuente} · ${reg.conFoto ? 'con foto' : 'sin foto'}`));
+    const acc = el('div', 'acciones');
+    const abrir = el('button', null, 'Abrir'); abrir.type = 'button';
+    abrir.addEventListener('click', () => abrirDiseno(reg.id, false));
+    const pdf = el('button', 'sec', 'Abrir y sacar PDF'); pdf.type = 'button';
+    pdf.addEventListener('click', () => abrirDiseno(reg.id, true));
+    acc.append(abrir, pdf,
+      botonConfirmar('Guardar lo actual aquí', () => guardarDiseno(reg.id)),
+      botonConfirmar('Borrar', () => borrarDiseno(reg.id)));
+    info.appendChild(acc);
+    li.append(img, info);
+    ul.appendChild(li);
+  }
+}
+$('btn-guardar-diseno').addEventListener('click', () => guardarDiseno(null));
+$('diseno-nombre').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); guardarDiseno(null); } });
+pintarDisenos();
+
 // ===================== Borrar lo guardado =====================
 // Confirmación sin ventanas emergentes: hay que pulsar dos veces en 4 segundos
 let confirmando = null;
@@ -1639,8 +1799,8 @@ $('btn-borrar-todo').addEventListener('click', ev => {
   $('btn-quitar-foto').click();
   $('recordar-foto').checked = false;
   // Se borra al final, porque quitar la foto vuelve a guardar los ajustes al redibujar
-  for (const k of ['pc-ajustes', 'pc-libre', 'pc-foto', 'pc-recordar-foto', 'pc-progreso']) almacen.borrar(k);
-  location.reload();
+  for (const k of ['pc-ajustes', 'pc-libre', 'pc-foto', 'pc-recordar-foto', 'pc-progreso', 'pc-disenos']) almacen.borrar(k);
+  fotosGuardadas.borrarTodo().finally(() => location.reload());
 });
 
 // ===================== Arranque =====================
