@@ -123,6 +123,11 @@
   .progreso { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: .5rem; }
   .progreso p { margin: 0; font-size: .92rem; }
   canvas.marcable { cursor: pointer; }
+  .opc-plantilla { margin-top: 1rem; padding: .8rem; border: 1px solid var(--borde); border-radius: 10px; background: #fbf7ef; }
+  .opc-plantilla legend { padding: 0 .3rem; }
+  .fila3 { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+  .pl-resumen { margin: .5rem 0 0; font-size: .92rem; }
+  .pl-resumen.aviso { color: var(--rojo-osc); }
   button.enlace { background: none; border: 0; padding: 0 .2rem; min-height: 0; color: #1f5fbf; text-decoration: underline; font-weight: 600; font-size: .85rem; }
   button.enlace:hover { background: none; color: #12407f; }
   button:disabled { opacity: .45; cursor: default; }
@@ -146,6 +151,8 @@
     #impresion { display: block; color: #000; font: 10pt/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
     .hoja { overflow: hidden; break-after: page; page-break-after: always; display: flex; flex-direction: column; }
     .hoja:last-child { break-after: auto; page-break-after: auto; }
+    /* La página no tiene margen (así el navegador no añade fecha ni URL); el margen va dentro de cada hoja */
+    .hoja { padding: 10mm; box-sizing: content-box; }
     .hoja.apaisada { width: 277mm; height: 189mm; }
     .hoja.vertical { width: 190mm; height: 276mm; }
     /* Cabecera de altura fija (12 mm + 3 mm de separación): la plantilla cuenta con ello para no salirse del A4 */
@@ -383,8 +390,38 @@
       <button type="button" class="sec" id="btn-png-comp">Descargar composición (PNG)</button>
       <button type="button" class="sec" id="btn-png-patron">Descargar patrón completo (PNG)</button>
     </div>
-    <label class="check" style="margin-top:.6rem"><input type="checkbox" id="plantilla-solo-texto"> Plantilla solo con la zona del texto (menos hojas)</label>
-    <p class="ayuda">La plantilla sale a tamaño real: al imprimir, elige escala 100 % o «Tamaño real», nunca «Ajustar a la página». Cada hoja trae una regla de 5 cm para comprobarlo.</p>
+    <fieldset class="opc-plantilla">
+      <legend>Opciones de la plantilla para perforar</legend>
+      <div class="fila3">
+        <div>
+          <label for="pl-contenido">Qué imprimir</label>
+          <select id="pl-contenido">
+            <option value="texto">Solo el texto</option>
+            <option value="completa">Composición completa</option>
+          </select>
+        </div>
+        <div>
+          <label for="pl-orient">Orientación del papel</label>
+          <select id="pl-orient">
+            <option value="auto">Automática</option>
+            <option value="vertical">Vertical</option>
+            <option value="apaisada">Horizontal</option>
+          </select>
+        </div>
+        <div>
+          <label for="pl-escala">Escala de la plantilla (%)</label>
+          <input type="number" id="pl-escala" min="25" max="400" step="1" value="100" inputmode="numeric">
+        </div>
+      </div>
+      <p class="ayuda" style="margin:.4rem 0 0">«Solo el texto» saca únicamente los agujeros, para recortarla y ponerla encima de la foto. «Automática» elige la orientación que gasta menos hojas.</p>
+      <div class="acciones" style="margin-top:.5rem">
+        <button type="button" class="sec" id="pl-ajustar">Que quepa en 1 hoja</button>
+        <button type="button" class="sec" id="pl-real">Volver al 100 %</button>
+      </div>
+      <label class="check" style="margin-top:.5rem"><input type="checkbox" id="pl-lineas" checked> Líneas guía grises entre agujeros</label>
+      <p id="pl-resumen" class="pl-resumen" aria-live="polite"></p>
+      <p class="ayuda">Al imprimir, en el diálogo de la impresora elige escala 100 % o «Tamaño real», nunca «Ajustar a la página». Cada hoja trae una regla que debe medir 5 cm.</p>
+    </fieldset>
 
     <section id="seccion-comp" style="margin-top:1rem">
       <h2>Composición</h2>

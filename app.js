@@ -1106,7 +1106,7 @@ function dibujarComposicion() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   pintarEscena(ctx, e, d, o, ppcm, document.activeElement === cv || arrastre);
   pintarMedidas(e, o, d);
-  clearTimeout(esperaTutorial); esperaTutorial = setTimeout(pintarTutorial, 200);
+  clearTimeout(esperaTutorial); esperaTutorial = setTimeout(() => { pintarTutorial(); pintarResumenPlantilla(); }, 200);
   if (tocado) guardarAjustes();   // solo se guarda cuando la usuaria cambia algo
 }
 
@@ -1375,7 +1375,7 @@ function el(tag, clase, texto) {
 function fijarPagina(orient) {
   let st = $('estilo-pagina');
   if (!st) { st = document.createElement('style'); st.id = 'estilo-pagina'; document.head.appendChild(st); }
-  st.textContent = `@page { size: A4 ${orient === 'vertical' ? 'portrait' : 'landscape'}; margin: 10mm; }`;
+  st.textContent = `@page { size: A4 ${orient === 'vertical' ? 'portrait' : 'landscape'}; margin: 0; }`;
 }
 function nuevaHoja(orient, titulo, detalle) {
   const h = el('section', `hoja ${orient}`);
@@ -1482,60 +1482,98 @@ function imprimirPatron() {
 // ---------- Plantilla para perforar a tamaño real ----------
 // Dibuja en SVG (medidas en mm) un punto en cada agujero de la tela/papel.
 // Si no cabe en un A4, se divide en hojas que se recortan por la línea y se unen.
-function imprimirPlantilla() {
-  if (!ultimo) return;
+// Calcula qué se imprime, a qué escala y en cuántas hojas (lo usan el resumen y la impresión)
+function planPlantilla() {
+  if (!ultimo) return null;
   const { d } = ultimo, o = opcionesComp();
   const e = calcularEscena(d, o);
-  const soloTexto = $('plantilla-solo-texto').checked;
-  const mmP = e.cmPunto * 10;                                  // mm por puntada
-
-  // Zona a imprimir (mm), con origen en la esquina superior izquierda de la tela visible
+  const soloTexto = $('pl-contenido').value === 'texto';
+  const k = Math.min(4, Math.max(0.25, (+$('pl-escala').value || 100) / 100));
+  // Zona a imprimir en mm reales (antes de escalar), con origen en la esquina de la tela visible
   const Z = soloTexto
-    ? { x: e.T.x * 10 - 10, y: e.T.y * 10 - 10, w: e.tw * 10 + 20, h: e.th * 10 + 20 }
+    ? { x: e.T.x * 10 - 5, y: e.T.y * 10 - 5, w: e.tw * 10 + 10, h: e.th * 10 + 10 }
     : { x: 0, y: 0, w: e.W * 10, h: e.H * 10 };
-
-  // Orientación con menos hojas (en empate, vertical)
-  const hojas = or => Math.ceil(Z.w / A4[or].w) * Math.ceil(Z.h / (A4[or].h - CAB));
-  const orient = hojas('vertical') <= hojas('apaisada') ? 'vertical' : 'apaisada';
+  const hojas = or => Math.ceil(Z.w * k / A4[or].w - 1e-6) * Math.ceil(Z.h * k / (A4[or].h - CAB) - 1e-6);
+  const elegida = $('pl-orient').value;
+  const orient = elegida !== 'auto' ? elegida : hojas('vertical') <= hojas('apaisada') ? 'vertical' : 'apaisada';
   const aw = A4[orient].w, ah = A4[orient].h - CAB;
-  const nC = Math.ceil(Z.w / aw), nF = Math.ceil(Z.h / ah), total = nC * nF;
+  const nC = Math.ceil(Z.w * k / aw - 1e-6), nF = Math.ceil(Z.h * k / ah - 1e-6);
+  return { d, o, e, soloTexto, k, Z, orient, aw, ah, nC, nF, total: nC * nF };
+}
 
-  // Agujeros: las 4 esquinas de cada puntada (sin repetir) y las diagonales en gris
+// Escala máxima (en % entero) para que la zona quepa en una sola hoja
+function escalaUnaHoja() {
+  const p = planPlantilla();
+  if (!p) return 100;
+  const cabe = or => Math.min(A4[or].w / p.Z.w, (A4[or].h - CAB) / p.Z.h);
+  const or = $('pl-orient').value;
+  const f = or === 'auto' ? Math.max(cabe('vertical'), cabe('apaisada')) : cabe(or);
+  return Math.max(25, Math.min(400, Math.floor(f * 100)));
+}
+
+function pintarResumenPlantilla() {
+  const p = planPlantilla(), r = $('pl-resumen');
+  if (!p) { r.textContent = ''; return; }
+  const { e, k, Z, soloTexto } = p;
+  const pct = Math.round(k * 100);
+  let t = `Medirá ${fmt(Z.w * k / 10)} × ${fmt(Z.h * k / 10)} cm y ocupará ${p.total} ${p.total === 1 ? 'hoja' : 'hojas'} A4 en ${p.orient === 'vertical' ? 'vertical' : 'horizontal'}.`;
+  if (pct !== 100) {
+    t += ` Al ${pct} %, imprime también la foto al ${pct} %: ${fmt(e.fw * k)} × ${fmt(e.fh * k)} cm.`;
+    if (modo() === 'tela') t += ' Ojo: en tela los agujeros ya no coincidirán con la cuadrícula de la aida; la escala solo tiene sentido en papel.';
+  }
+  if (soloTexto) {
+    const dx = (Z.x / 10 - e.F.x - p.o.borde) * k, dy = (Z.y / 10 - e.F.y - p.o.borde) * k;
+    t += ` Para colocarla: la esquina superior izquierda de la línea de puntos va ${fmt(Math.abs(dx))} cm ${dx >= 0 ? 'a la derecha' : 'a la izquierda'} y ${fmt(Math.abs(dy))} cm ${dy >= 0 ? 'por debajo' : 'por encima'} de la esquina superior izquierda de la foto.`;
+  }
+  r.textContent = t;
+  r.classList.toggle('aviso', pct !== 100 && modo() === 'tela');
+}
+
+// ---------- Plantilla para perforar ----------
+// Dibuja en SVG (medidas en mm) un punto en cada agujero. A escala 100 % mide lo mismo que
+// el bordado; con otra escala se amplía o reduce todo (también hay que imprimir la foto igual).
+function imprimirPlantilla() {
+  const p = planPlantilla();
+  if (!p) return;
+  const { d, e, soloTexto, k, Z, orient, aw, ah, nC, nF, total } = p;
+  const mmP = e.cmPunto * 10;                                  // mm por puntada (antes de escalar)
+  const X = v => n1(v * k), conLineas = $('pl-lineas').checked;
+  const px = c => e.T.x * 10 + c * mmP, py = c => e.T.y * 10 + c * mmP;
+
+  // Agujeros (sin repetir) y, si se quiere, las líneas de cada puntada en gris
   const agujeros = new Set();
   let lineas = '';
   if (tecnica() === 'pespunte') {
-    // En pespunte solo hacen falta los agujeros por donde pasa el trazo
     for (const [x1, y1, x2, y2] of d.analisis.segs) {
       agujeros.add(`${x1 - MARGEN},${y1 - MARGEN}`); agujeros.add(`${x2 - MARGEN},${y2 - MARGEN}`);
-      lineas += `M${n1(e.T.x * 10 + (x1 - MARGEN) * mmP)} ${n1(e.T.y * 10 + (y1 - MARGEN) * mmP)}L${n1(e.T.x * 10 + (x2 - MARGEN) * mmP)} ${n1(e.T.y * 10 + (y2 - MARGEN) * mmP)}`;
+      lineas += `M${X(px(x1 - MARGEN))} ${X(py(y1 - MARGEN))}L${X(px(x2 - MARGEN))} ${X(py(y2 - MARGEN))}`;
     }
   } else for (let y = MARGEN; y < d.h - MARGEN; y++) for (let x = MARGEN; x < d.w - MARGEN; x++) {
     if (!d.c[y * d.w + x]) continue;
     const cx = x - MARGEN, cy = y - MARGEN;
     for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) agujeros.add(`${cx + a},${cy + b}`);
-    const X0 = n1(e.T.x * 10 + cx * mmP), Y0 = n1(e.T.y * 10 + cy * mmP);
-    const X1 = n1(e.T.x * 10 + (cx + 1) * mmP), Y1 = n1(e.T.y * 10 + (cy + 1) * mmP);
-    lineas += `M${X0} ${Y0}L${X1} ${Y1}M${X1} ${Y0}L${X0} ${Y1}`;
+    lineas += `M${X(px(cx))} ${X(py(cy))}L${X(px(cx + 1))} ${X(py(cy + 1))}M${X(px(cx + 1))} ${X(py(cy))}L${X(px(cx))} ${X(py(cy + 1))}`;
   }
+  // Puntos de tamaño fijo en el papel (unos 0,8 mm), escale como escale
+  const r = n1(Math.min(0.45, mmP * k * 0.2));
   let puntos = '';
-  const r = Math.min(0.45, mmP * 0.2);
-  for (const k of agujeros) {
-    const [a, b] = k.split(',').map(Number);
-    puntos += `<circle cx="${n1(e.T.x * 10 + a * mmP)}" cy="${n1(e.T.y * 10 + b * mmP)}" r="${n1(r)}"/>`;
+  for (const c of agujeros) {
+    const [a, b] = c.split(',').map(Number);
+    puntos += `<circle cx="${X(px(a))}" cy="${X(py(b))}" r="${r}"/>`;
   }
-  // Foto y borde de la tela (solo en la plantilla completa)
   let fondo = '';
   if (!soloTexto) {
-    fondo += `<rect x="0" y="0" width="${n1(e.W * 10)}" height="${n1(e.H * 10)}" fill="none" stroke="#999" stroke-width=".3" stroke-dasharray="3 2"/>`;
+    fondo += `<rect x="0" y="0" width="${X(e.W * 10)}" height="${X(e.H * 10)}" fill="none" stroke="#999" stroke-width=".3" stroke-dasharray="3 2"/>`;
     const fx = e.F.x * 10, fy = e.F.y * 10, fw = e.pw * 10, fh = e.ph * 10;
-    fondo += `<rect x="${n1(fx)}" y="${n1(fy)}" width="${n1(fw)}" height="${n1(fh)}" fill="#f2f2f2" stroke="#666" stroke-width=".3" stroke-dasharray="2 1.5"/>`;
-    fondo += `<text x="${n1(fx + fw / 2)}" y="${n1(fy + fh / 2)}" font-size="5" text-anchor="middle" fill="#666" font-family="sans-serif">FOTO ${fmt(e.pw)} × ${fmt(e.ph)} cm</text>`;
+    fondo += `<rect x="${X(fx)}" y="${X(fy)}" width="${X(fw)}" height="${X(fh)}" fill="#f2f2f2" stroke="#666" stroke-width=".3" stroke-dasharray="2 1.5"/>`;
+    fondo += `<text x="${X(fx + fw / 2)}" y="${X(fy + fh / 2)}" font-size="5" text-anchor="middle" fill="#666" font-family="sans-serif">FOTO ${fmt(e.pw * k)} × ${fmt(e.ph * k)} cm</text>`;
   } else {
-    fondo += `<rect x="${n1(Z.x)}" y="${n1(Z.y)}" width="${n1(Z.w)}" height="${n1(Z.h)}" fill="none" stroke="#999" stroke-width=".3" stroke-dasharray="3 2"/>`;
+    // Solo el texto: un rectángulo de puntos que sirve para recortar y alinear sobre la foto
+    fondo += `<rect x="${X(Z.x)}" y="${X(Z.y)}" width="${X(Z.w)}" height="${X(Z.h)}" fill="none" stroke="#999" stroke-width=".3" stroke-dasharray="3 2"/>`;
   }
-  const dibujo = `${fondo}<path d="${lineas}" stroke="#c8c8c8" stroke-width=".2" fill="none"/><g fill="#000">${puntos}</g>`;
+  const dibujo = fondo + (conLineas ? `<path d="${lineas}" stroke="#c8c8c8" stroke-width=".2" fill="none"/>` : '') + `<g fill="#000">${puntos}</g>`;
 
-  // Regla de comprobación de 5 cm
+  // Regla de comprobación de 5 cm (siempre a tamaño real)
   let marcas = '';
   for (let i = 0; i <= 50; i += 10) marcas += `<line x1="${i}" y1="0" x2="${i}" y2="3" stroke="#000" stroke-width=".3"/>`;
   const regla = `<svg width="52mm" height="7mm" viewBox="-1 0 52 7"><line x1="0" y1="3" x2="50" y2="3" stroke="#000" stroke-width=".4"/>${marcas}<text x="25" y="6.6" font-size="2.8" text-anchor="middle" font-family="sans-serif">debe medir 5 cm (imprime al 100 %)</text></svg>`;
@@ -1543,26 +1581,35 @@ function imprimirPlantilla() {
   const imp = $('impresion');
   imp.innerHTML = '';
   fijarPagina(orient);
+  const pct = Math.round(k * 100);
   let n = 0;
+  const zx = Z.x * k, zy = Z.y * k, zw = Z.w * k, zh = Z.h * k;
   for (let fy = 0; fy < nF; fy++) for (let fx = 0; fx < nC; fx++) {
     n++;
-    const x0 = Z.x + fx * aw, y0 = Z.y + fy * ah;
-    const w = Math.min(aw, Z.x + Z.w - x0), h = Math.min(ah, Z.y + Z.h - y0);
+    const x0 = zx + fx * aw, y0 = zy + fy * ah;
+    const w = Math.min(aw, zx + zw - x0), h = Math.min(ah, zy + zh - y0);
     const vecinas = [];
     if (fx > 0) vecinas.push(`izquierdo con la hoja ${n - 1}`);
     if (fy > 0) vecinas.push(`superior con la hoja ${n - nC}`);
-    const detalle = (total > 1 ? `Hoja ${n} de ${total}` + (vecinas.length ? ` · une el borde ${vecinas.join(' y el ')}` : '') + ' · recorta por la línea de puntos' : fraseCorta());
+    const detalle = (total > 1 ? `Hoja ${n} de ${total}` + (vecinas.length ? ` · une el borde ${vecinas.join(' y el ')}` : '') + ' · ' : '')
+      + (pct !== 100 ? `escala ${pct} % · ` : '') + (soloTexto ? 'recorta por la línea de puntos y colócala sobre la foto' : fraseCorta());
     const hoja = nuevaHoja(orient, 'Plantilla para perforar', detalle);
     const cab = hoja.querySelector('.hoja-cab');
     const rg = el('div', 'regla'); rg.innerHTML = regla; cab.appendChild(rg);
     const cuerpo = el('div', 'plantilla');
-    // Borde de corte si hay varias hojas
     const corte = total > 1 ? `<rect x="${n1(x0)}" y="${n1(y0)}" width="${n1(w)}" height="${n1(h)}" fill="none" stroke="#000" stroke-width=".25" stroke-dasharray="1 1"/>` : '';
     cuerpo.innerHTML = `<svg width="${n1(w)}mm" height="${n1(h)}mm" viewBox="${n1(x0)} ${n1(y0)} ${n1(w)} ${n1(h)}">${dibujo}${corte}</svg>`;
     hoja.appendChild(cuerpo);
   }
   lanzarImpresion();
 }
+
+for (const id of ['pl-contenido', 'pl-orient', 'pl-escala']) {
+  $(id).addEventListener('input', pintarResumenPlantilla);
+  $(id).addEventListener('change', pintarResumenPlantilla);
+}
+$('pl-ajustar').addEventListener('click', () => { $('pl-escala').value = escalaUnaHoja(); pintarResumenPlantilla(); });
+$('pl-real').addEventListener('click', () => { $('pl-escala').value = 100; pintarResumenPlantilla(); });
 
 $('btn-imprimir').addEventListener('click', imprimirPatron);
 $('btn-plantilla').addEventListener('click', imprimirPlantilla);
