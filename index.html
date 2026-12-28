@@ -8,7 +8,7 @@
 <meta property="og:title" content="Patrón de punto de cruz · Frases a mano">
 <meta property="og:description" content="Convierte cualquier frase en un patrón de punto de cruz y compón el cuadro con tu foto.">
 <meta property="og:url" content="https://puntodecruz.recursosvidafacil.com">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f6f1e7'/%3E%3Cpath d='M8 8l16 16M24 8L8 24' stroke='%23b3172f' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23fff3ee'/%3E%3Cpath d='M8 8l16 16M24 8L8 24' stroke='%23ff8152' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 
 <!-- Política de seguridad: la página solo carga recursos de su propio dominio.
      (GitHub Pages no permite cabeceras HTTP propias, así que va como <meta>.) -->
@@ -39,192 +39,232 @@
     src: url(fonts/courier-prime-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
   @font-face { font-family: 'Courier Prime'; font-style: normal; font-weight: 400; font-display: swap;
     src: url(fonts/courier-prime-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap;
+    src: url(fonts/inter-latin-ext-wght-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+  @font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap;
+    src: url(fonts/inter-latin-wght-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  /* Mismos colores que recursosvidafacil.com. Sobre el coral, el texto va oscuro para que se lea bien;
+     el coral oscuro es para textos y enlaces sobre blanco. */
   :root {
-    --fondo: #f6f1e7;
-    --panel: #fffdf8;
-    --texto: #2b2420;
-    --suave: #6b5f57;
-    --rojo: #b3172f;
-    --rojo-osc: #8a1023;
-    --borde: #e2d8c8;
-    --radio: 12px;
+    --fondo: #fcfcfd; --panel: #fff; --tenue: #f1f5f9; --texto: #030812; --suave: #5b6b82;
+    --borde: #e2e8f0; --borde-control: #8391a7; --coral: #ff8152; --coral-vivo: #ff6d38; --coral-osc: #b93c0c; --coral-claro: #fff3ee;
+    --radio: .5rem;
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   * { box-sizing: border-box; min-width: 0; }
-  body {
-    margin: 0; background: var(--fondo); color: var(--texto);
-    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
-  header { padding: 1.5rem 1rem .5rem; max-width: 1240px; margin: 0 auto; }
-  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; margin: 0; font-size: clamp(1.6rem, 4vw, 2.4rem); line-height: 1.1; }
-  h1 span { color: var(--rojo); }
-  header p { margin: .4rem 0 0; color: var(--suave); }
-
-  .panel { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio); padding: 1rem; }
-  label { font-weight: 600; font-size: .92rem; display: block; margin-bottom: .25rem; }
-  .ayuda { font-size: .8rem; color: var(--suave); margin: .2rem 0 0; }
-  textarea, select, input[type=number], input[type=text] {
-    width: 100%; font: inherit; font-size: 16px; padding: .55rem .65rem; border: 1px solid #cbbfae;
-    border-radius: 8px; background: #fff; color: var(--texto);
-  }
-  select:disabled { opacity: .55; }
-  textarea { min-height: 4.5rem; resize: vertical; }
-  input[type=range] { width: 100%; accent-color: var(--rojo); }
-  input[type=color] { width: 3rem; height: 2.4rem; border: 1px solid #cbbfae; border-radius: 8px; padding: 2px; background: #fff; }
-  input[type=file] { font-size: .9rem; max-width: 100%; }
-  .fila { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
-  fieldset { border: 0; padding: 0; margin: 0; }
-  legend { font-weight: 600; font-size: .92rem; margin-bottom: .25rem; padding: 0; }
-  .opciones { display: flex; gap: .4rem; flex-wrap: wrap; }
-  .opciones label { font-weight: 400; margin: 0; display: flex; align-items: center; gap: .3rem;
-    border: 1px solid #cbbfae; border-radius: 999px; padding: .3rem .75rem; cursor: pointer; background: #fff; min-height: 2.4rem; }
-  .opciones input { accent-color: var(--rojo); }
-  .check { display: flex; align-items: center; gap: .5rem; font-weight: 400; }
-  .check input { width: 1.2rem; height: 1.2rem; accent-color: var(--rojo); }
-  :focus-visible { outline: 3px solid #e7a33e; outline-offset: 2px; }
-
-  button {
-    font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: .6rem 1rem; cursor: pointer;
-    background: var(--rojo); color: #fff; min-height: 2.6rem;
-  }
-  button:hover { background: var(--rojo-osc); }
-  button.sec { background: #fff; color: var(--rojo); border: 1px solid var(--rojo); }
-  button.sec:hover { background: #fbeef0; }
-  .acciones { display: flex; gap: .5rem; flex-wrap: wrap; }
-
-  #info { font-size: .88rem; margin: .2rem 0 0; text-align: center; }
-  #info:empty { margin: 0; }
-  #aviso { color: var(--rojo-osc); font-weight: 600; }
-  .lienzo { width: 100%; overflow-x: auto; border: 1px solid var(--borde); border-radius: 8px; background: #fff; }
-  .lienzo canvas { display: block; max-width: 100%; height: auto; }
-  #comp { width: 100%; height: auto; border-radius: 8px; display: block; margin: 0 auto; }
-  .medidas { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .6rem; margin: .8rem 0 0; padding: 0; list-style: none; }
-  .medidas li { background: #f8f3ea; border-radius: 8px; padding: .6rem .75rem; font-size: .9rem; }
-  .medidas strong { display: block; font-size: 1.15rem; color: var(--rojo-osc); }
-  .pagina { margin-top: 1rem; }
-  .pagina h3 { font-size: .95rem; margin: 0 0 .35rem; color: var(--suave); font-weight: 600; }
-  .resultado section { margin-top: 1.75rem; }
-  footer { text-align: center; color: var(--suave); font-size: .85rem; padding: 1.5rem 1rem 2rem; }
-  footer p { margin: .35rem 0; }
-  .muestra-dmc { display: inline-block; width: 1rem; height: 1rem; border-radius: 4px; border: 1px solid rgba(0,0,0,.3); vertical-align: -3px; margin-right: .4rem; }
-  #btn-dmc { margin-top: .3rem; }
-  .tutorial h3 { font-size: 1rem; margin: 1.1rem 0 .4rem; color: var(--rojo-osc); }
-  .tutorial h3:first-child { margin-top: 0; }
-  .tutorial h4 { font-size: .98rem; margin: 0 0 .3rem; }
-  .tutorial ul, .tutorial ol { margin: 0; padding-left: 1.3rem; }
-  .tutorial li { margin: .3rem 0; }
-  .tutorial ol.tramos { columns: 2 16rem; column-gap: 2rem; font-size: .9rem; }
-  .tutorial ol.tramos li { break-inside: avoid; }
-  .tutorial ol.tramos li::marker { color: #1f5fbf; font-weight: 700; }
-  .tutorial .corta { color: var(--rojo-osc); font-weight: 600; }
-  .tutorial .pasa { color: #2d6a3e; }
-  .progreso { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: .5rem; }
-  .progreso p { margin: 0; font-size: .92rem; }
-  canvas.marcable { cursor: pointer; }
-  .fila3 { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
-  .pl-resumen { margin: .5rem 0 0; font-size: .92rem; }
-  .pl-resumen.aviso { color: var(--rojo-osc); }
-  .cabe-resultado { margin-top: .6rem; }
-  .cabe-resultado h3 { font-size: 1rem; margin: 1rem 0 .4rem; color: var(--rojo-osc); }
-  .cabe-titular { margin: 0 0 .5rem; }
-  .cabe-veredicto { margin: 0 0 .6rem; padding: .55rem .75rem; border-radius: 8px; font-weight: 600; }
-  .cabe-veredicto.ok { background: #e6f2e8; color: #1f5a2e; }
-  .cabe-veredicto.justo { background: #fff4d6; color: #7a5300; }
-  .cabe-veredicto.muy, .cabe-veredicto.no { background: #fbe4e7; color: var(--rojo-osc); }
-  .cabe-alt { margin: 0; padding-left: 1.2rem; }
-  .cabe-alt li { margin: .35rem 0; }
-  .visual-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .disenos-nuevo { display: flex; gap: .5rem; flex-wrap: wrap; }
-  .disenos-nuevo input { flex: 1 1 16rem; }
-  .disenos-lista { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .6rem; }
-  .diseno { display: flex; gap: .8rem; align-items: flex-start; padding: .6rem; border: 1px solid var(--borde); border-radius: 10px; background: #fbf7ef; }
-  .diseno-mini { width: 110px; height: auto; border-radius: 6px; border: 1px solid var(--borde); flex: none; }
-  .diseno-info { display: grid; gap: .2rem; min-width: 0; }
-  .diseno-info .acciones { margin-top: .3rem; }
-  .diseno-info .acciones button { padding: .4rem .7rem; min-height: 2.4rem; font-size: .9rem; }
-  @media (max-width: 520px) { .diseno { flex-direction: column; } .diseno-mini { width: 100%; } }
-  button.enlace { background: none; border: 0; padding: 0 .2rem; min-height: 0; color: #1f5fbf; text-decoration: underline; font-weight: 600; font-size: .85rem; }
-  button.enlace:hover { background: none; color: #12407f; }
-  button:disabled { opacity: .45; cursor: default; }
-  .guia-pos { font-weight: 700; margin: .2rem 0 .6rem; }
-  .guia-zona { display: grid; gap: 1rem; }
-  @media (min-width: 1100px) { .guia-zona { grid-template-columns: auto minmax(16rem, 1fr); align-items: start; } }
-  .guia-lienzo canvas { display: block; max-width: 100%; height: auto; border: 1px solid var(--borde); border-radius: 8px; }
-  .guia-texto { margin: 0; padding-left: 1.2rem; }
-  .guia-texto li { margin: 0 0 .5rem; }
-  .guia-botones { margin-top: .8rem; }
-  footer a { color: var(--rojo-osc); text-decoration: underline; }
-  footer a:hover { text-decoration-thickness: 2px; }
-
-  /* ===== Tres pasos =====
-     En móvil el dibujo se queda pegado arriba (pasos 1 y 2); en escritorio va en una columna al lado. */
   [hidden] { display: none !important; }
+  ::selection { background: var(--coral); color: var(--texto); }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 16px/1.5 Inter, system-ui, sans-serif; accent-color: var(--coral-osc); caret-color: var(--coral-osc); }
+  :focus-visible { outline: 2px solid var(--coral-osc); outline-offset: 2px; }
+
+  /* ===== Cabecera ===== */
+  .barra { border-bottom: 1px solid var(--borde); }
+  .barra a { display: flex; align-items: center; gap: .5rem; max-width: 1240px; margin: 0 auto; padding: .5rem 1rem; min-height: 3rem;
+    color: var(--texto); font-weight: 700; font-size: .95rem; letter-spacing: -.01em; text-decoration: none; }
+  .barra a:hover span { text-decoration: underline; text-underline-offset: .25em; text-decoration-color: var(--coral); text-decoration-thickness: 2px; }
+  .barra svg { width: 1.4rem; height: 1.4rem; color: var(--coral); flex: none; }
+  .titulo { padding: 2rem 1rem .75rem; max-width: 1240px; margin: 0 auto; }
+  .titulo h1 { margin: 0; font-size: 2.5rem; font-weight: 700; letter-spacing: -.035em; line-height: 1.08; text-wrap: balance; }
+  .titulo p { margin: .6rem 0 0; color: var(--suave); font-size: 1.08rem; max-width: 60ch; text-wrap: pretty; }
+  @media (max-width: 599px) { .titulo { padding-top: 1.25rem; } .titulo h1 { font-size: 1.85rem; } .titulo p { font-size: 1rem; } }
+
+  /* ===== Pasos: tres puntos unidos por una costura que se borda al avanzar ===== */
   main { max-width: 1240px; margin: 0 auto; padding: 1rem; }
   main > * + * { margin-top: 1rem; }
-  .pasos-nav { display: flex; gap: .4rem; }
-  .pasos-nav button { flex: 1; display: flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.75rem; padding: .4rem .5rem;
-    background: var(--panel); color: var(--texto); border: 1px solid #cbbfae; }
-  .pasos-nav button:hover { background: #fbeef0; }
-  .pasos-nav button[aria-current] { background: var(--rojo); border-color: var(--rojo); color: #fff; }
-  .pasos-nav .num { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #efe6d6; color: var(--texto); font-size: .85rem; flex: none; }
-  .pasos-nav [aria-current] .num { background: #fff; color: var(--rojo-osc); }
-  @media (max-width: 420px) { .pasos-nav .num { display: none; } .pasos-nav button { font-size: .95rem; } }
-  .dibujo { padding: .6rem; }
+  .pasos-nav { display: flex; max-width: 40rem; margin-inline: auto; width: 100%; }
+  .pasos-nav button { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; gap: .35rem; min-height: 4rem;
+    padding: .35rem .25rem; background: none; color: var(--suave); font-weight: 500; font-size: .95rem; }
+  .pasos-nav button:hover { background: none; color: var(--texto); }
+  .pasos-nav button:hover .num { border-color: var(--coral-osc); }
+  .pasos-nav .num { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--panel); color: var(--suave);
+    border: 2px solid #cbd5e1; font-weight: 700; font-size: .95rem; font-variant-numeric: tabular-nums; transition: background-color .2s, border-color .2s; }
+  .pasos-nav [aria-current] { color: var(--texto); font-weight: 700; }
+  .pasos-nav [aria-current] .num { background: var(--coral); border-color: var(--coral); color: var(--texto); }
+  main[data-paso="2"] [data-ir="1"] .num, main[data-paso="3"] [data-ir="1"] .num, main[data-paso="3"] .pasos-nav [data-ir="2"] .num { border-color: var(--coral); color: var(--coral-osc); }
+  .pasos-nav button + button::before, .pasos-nav button + button::after { content: ''; position: absolute; top: calc(.35rem + 1.05rem - 5px); height: 10px;
+    left: calc(-50% + 1.5rem); right: calc(50% + 1.5rem); background: center / 12px 10px repeat-x; background-repeat: round no-repeat; pointer-events: none; }
+  .pasos-nav button + button::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M3 2l6 6M9 2l-6 6' stroke='%23cbd5e1' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); }
+  .pasos-nav button + button::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M3 2l6 6M9 2l-6 6' stroke='%23ff8152' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+    clip-path: inset(0 100% 0 0); transition: clip-path .5s cubic-bezier(.16, 1, .3, 1); }
+  main:not([data-paso="1"]) .pasos-nav [data-ir="2"]::after, main[data-paso="3"] .pasos-nav [data-ir="3"]::after { clip-path: inset(0); }
+
+  /* ===== Estructura =====
+     En móvil el dibujo se queda pegado arriba (pasos 1 y 2); en escritorio va en una columna al lado. */
+  .panel { background: var(--panel); border: 1px solid var(--borde); border-radius: .75rem; padding: 1.25rem; }
+  .dibujo { padding: .5rem; box-shadow: 0 1px 3px rgba(3,8,18,.05), 0 10px 24px -14px rgba(3,8,18,.16); }
   .comp-marco { width: 100%; }
-  .resumen-corto { margin: .4rem 0 0; font-size: .88rem; text-align: center; }
-  .resumen-corto:empty { display: none; }
-  .columna-pasos { display: grid; gap: .75rem; }
-  .columna-pasos > .pl-resumen:empty { display: none; }
-  .plegable + .plegable { margin-top: .75rem; }
-  .paso { display: grid; gap: 1.1rem; }
-  .paso h2 { font-family: Georgia, "Times New Roman", serif; font-size: 1.35rem; margin: 0; outline: none; }
-  .paso h3 { font-size: 1.08rem; margin: 0 0 .4rem; }
-  .paso-pie { display: flex; flex-wrap: wrap; gap: .5rem; }
-  .paso-pie button { min-height: 2.9rem; }
-  .paso-pie button:last-child:not(:first-child), .paso-pie button:not(.sec) { flex: 1 1 auto; }
-  .plegable { border: 1px solid var(--borde); border-radius: 10px; background: #fbf7ef; }
-  .paso > .plegable + .plegable { margin-top: -.5rem; }
-  .columna-pasos > .plegable + .plegable { margin-top: 0; }
-  summary { cursor: pointer; font-weight: 600; padding: .65rem .8rem; min-height: 2.75rem; border-radius: 10px; }
-  .panel.plegable { padding: 0; }
-  .panel.plegable .disenos-lista { margin: 0; padding: 0 .8rem .8rem; }
-  .plegable-cuerpo { display: grid; gap: .9rem; padding: .2rem .8rem .9rem; }
-  .plegable-cuerpo.acciones { display: flex; }
-  .plegable-cuerpo > .ayuda { margin: 0; }
-  .plegable .plegable-cuerpo .lienzo { min-width: 0; }
-  .ejemplos p { margin: 0 0 .35rem; font-size: .92rem; }
-  .letras { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; }
-  .letras label { margin: 0; font-weight: 400; font-size: 1.25rem; line-height: 1.2; display: flex; align-items: center; gap: .5rem; min-height: 3rem;
-    padding: .35rem .7rem; border: 1px solid #cbbfae; border-radius: 8px; background: #fff; cursor: pointer; }
-  .letras label:has(:checked) { border-color: var(--rojo); box-shadow: inset 0 0 0 1px var(--rojo); background: #fdf5f6; }
-  .letras input { accent-color: var(--rojo); flex: none; }
-  .check-grande { font-weight: 600; font-size: 1rem; min-height: 2.75rem; margin: 0; }
-  .caja-foto { display: grid; gap: .9rem; }
-  .solo-teclado { display: none; }
-  @media (hover: hover) and (pointer: fine) { .solo-teclado { display: inline; } }
-  .imprimir { margin: 0 0 1rem; }
-  #medidas-clave { margin-bottom: 1rem; }
-  button.grande { width: 100%; font-size: 1.1rem; min-height: 3.2rem; }
-  .paso .medidas { margin: 0; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); }
-  .tutorial .plegable { margin-top: .75rem; }
-  .tus-datos { background: none; font-size: .92rem; }
-  /* Al arrastrar con el dedo: solo en el paso 2 y con foto; si no, el dedo desplaza la página */
-  #comp { touch-action: auto; cursor: default; }
+  #comp { width: 100%; height: auto; border-radius: .4rem; display: block; margin: 0 auto; touch-action: auto; cursor: default; }
   #comp.movible { cursor: grab; }
-  main[data-paso="2"] #comp.movible { touch-action: none; }
+  main[data-paso="2"] #comp.movible { touch-action: none; }   /* con el dedo solo se arrastra en el paso 2 */
   #comp.arrastrando { cursor: grabbing; }
-  @media (max-width: 899px) and (min-height: 480px) {
-    main:not([data-paso="3"]) .dibujo { position: sticky; top: 0; z-index: 5; box-shadow: 0 4px 12px rgba(60,40,20,.14); }
-  }
+  .resumen-corto { margin: .5rem 0 .15rem; font-size: .88rem; text-align: center; color: var(--suave); font-variant-numeric: tabular-nums; }
+  .resumen-corto:empty { display: none; }
+  #info { font-size: .9rem; margin: .4rem 0; text-align: center; }
+  #info:empty { margin: 0; }
+  #aviso { color: var(--coral-osc); font-weight: 600; }
+  .columna-pasos { display: grid; gap: 1rem; }
+  main[data-paso="3"] #form { display: none; }
+  .columna-pasos > .pl-resumen { margin: 0; }
+  .columna-pasos > .pl-resumen:empty { display: none; }
+  .paso { display: grid; gap: 1.35rem; }
+  .paso h2 { font-size: 1.4rem; font-weight: 700; letter-spacing: -.025em; line-height: 1.2; margin: 0; outline: none; }
+  .paso h3 { font-size: 1.12rem; font-weight: 700; letter-spacing: -.015em; margin: 0 0 .35rem; }
+  .resultado section { margin-top: 2.25rem; }
+  .paso-pie { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .paso-pie button { min-height: 3rem; }
+  .paso-pie button:not(.sec) { flex: 1 1 auto; }
   @media (max-width: 899px) { textarea, input, select, summary, .paso button { scroll-margin-top: 45vh; } #paso-3 * { scroll-margin-top: 1rem; } }
+  @media (max-width: 899px) and (min-height: 480px) {
+    main:not([data-paso="3"]) .dibujo { position: sticky; top: .4rem; z-index: 5; }
+  }
   @media (min-width: 900px) {
-    main { display: grid; gap: 1rem; align-items: start; grid-template-columns: 420px minmax(0, 1fr); grid-template-areas: "nav nav" "pasos dibujo"; }
+    main { display: grid; gap: 1.5rem; align-items: start; grid-template-columns: 420px minmax(0, 1fr); grid-template-areas: "nav nav" "pasos dibujo"; }
     main[data-paso="3"] { grid-template-columns: minmax(0, 1fr) 340px; }
     main > * + * { margin-top: 0; }
     .pasos-nav { grid-area: nav; }
-    .dibujo { grid-area: dibujo; position: sticky; top: 1rem; padding: 1rem; }
+    .dibujo { grid-area: dibujo; position: sticky; top: 1rem; padding: .75rem; }
     .columna-pasos { grid-area: pasos; }
   }
+
+  /* ===== Controles ===== */
+  label, legend { font-weight: 600; font-size: .92rem; display: block; margin-bottom: .35rem; padding: 0; }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  .ayuda { font-size: .84rem; line-height: 1.45; color: var(--suave); margin: .35rem 0 0; max-width: 70ch; }
+  textarea, select, input[type=number], input[type=text] {
+    width: 100%; font: inherit; font-size: 16px; padding: .55rem .75rem; min-height: 2.75rem; border: 1px solid var(--borde-control);
+    border-radius: var(--radio); background: var(--panel); color: var(--texto); transition: border-color .15s;
+  }
+  textarea:hover, select:hover, input[type=number]:hover, input[type=text]:hover { border-color: var(--texto); }
+  ::placeholder { color: var(--suave); opacity: 1; }
+  select { appearance: none; padding-right: 2.4rem; text-overflow: ellipsis; background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6b82' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right .7rem center / 1.15rem no-repeat; }
+  select:disabled { opacity: .55; }
+  textarea { min-height: 5rem; resize: vertical; }
+  #frase { font-size: 1.15rem; }
+  input[type=range] { width: 100%; height: 1.75rem; margin: 0; }
+  output { font-variant-numeric: tabular-nums; }
+  input[type=file] { font-size: .9rem; max-width: 100%; color: var(--suave); }
+  ::file-selector-button { font: inherit; font-weight: 600; color: var(--texto); background: var(--panel); border: 1px solid var(--borde-control); border-radius: var(--radio); min-height: 2.75rem; padding: .4rem .9rem; margin-right: .7rem; cursor: pointer; }
+  ::file-selector-button:hover { background: var(--tenue); }
+  .fila { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+  .fila3 { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+  .check { display: flex; align-items: center; gap: .6rem; font-weight: 400; min-height: 2.75rem; margin: 0; cursor: pointer; }
+  .check input { width: 1.25rem; height: 1.25rem; flex: none; margin: 0; }
+  .check-grande { font-weight: 600; font-size: 1rem; }
+  .caja-foto { display: grid; gap: 1.1rem; }
+  .solo-teclado { display: none; }
+  @media (hover: hover) and (pointer: fine) { .solo-teclado { display: inline; } }
+
+  button { font: inherit; font-weight: 600; border: 1px solid transparent; border-radius: var(--radio); padding: .55rem 1.1rem; cursor: pointer;
+    background: var(--coral); color: var(--texto); min-height: 2.75rem; transition: background-color .15s, border-color .15s; }
+  button:hover { background: var(--coral-vivo); }
+  button.sec { background: var(--panel); border-color: var(--borde-control); }
+  button.sec:hover { background: var(--tenue); border-color: var(--texto); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.grande { width: 100%; font-size: 1.1rem; min-height: 3.4rem; }
+  button.enlace { background: none; border: 0; padding: .2rem; min-height: 0; color: var(--coral-osc); text-decoration: underline; text-underline-offset: .2em; font-size: .88rem; }
+  button.enlace:hover { background: none; text-decoration-thickness: 2px; }
+  .acciones { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .ejemplos p { margin: 0 0 .45rem; font-size: .92rem; color: var(--suave); }
+  .ejemplos button { border-radius: 999px; background: var(--tenue); border-color: transparent; padding-inline: .95rem; font-size: .92rem; }
+  .ejemplos button:hover { background: var(--borde); border-color: transparent; }
+
+  /* Opciones que se ven: letras, trazo y alineación */
+  .letras { display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; }
+  .letras label, .opciones label { position: relative; margin: 0; font-weight: 400; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 2.75rem;
+    padding: .35rem .8rem; border: 1px solid var(--borde-control); border-radius: var(--radio); background: var(--panel); cursor: pointer; transition: background-color .15s, border-color .15s; }
+  .letras label { font-size: 1.3rem; line-height: 1.15; min-height: 3.4rem; }
+  .letras label:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .opciones { display: flex; gap: .4rem; flex-wrap: wrap; }
+  .opciones label { font-size: .92rem; }
+  .letras input, .opciones input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .letras label:hover, .opciones label:hover { border-color: var(--texto); }
+  .letras label:has(:checked), .opciones label:has(:checked) { border-color: var(--coral-osc); box-shadow: inset 0 0 0 1px var(--coral-osc); background: var(--coral-claro); }
+  .letras label:has(:focus-visible), .opciones label:has(:focus-visible) { outline: 2px solid var(--coral-osc); outline-offset: 2px; }
+
+  .color-hilo { display: flex; align-items: center; gap: .8rem; }
+  .color-hilo .ayuda { margin: 0; }
+  input[type=color] { appearance: none; width: 3.25rem; height: 3.25rem; border: 1px solid var(--borde-control); border-radius: 50%; padding: 4px; background: var(--panel); cursor: pointer; flex: none; }
+  input[type=color]:hover { border-color: var(--texto); }
+  input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type=color]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+  input[type=color]::-moz-color-swatch { border: 0; border-radius: 50%; }
+  .muestra-dmc { display: inline-block; width: .9rem; height: .9rem; border-radius: 50%; border: 1px solid rgba(3,8,18,.2); vertical-align: -2px; margin-right: .4rem; }
+  #btn-dmc { margin-top: .6rem; }
+
+  /* Desplegables: filas sencillas, como las preguntas frecuentes de recursosvidafacil.com */
+  .plegable { border-top: 1px solid var(--borde); }
+  .paso > .plegable { margin-bottom: -1.35rem; }
+  .paso > .plegable + .paso-pie { margin-top: 1.35rem; border-top: 1px solid var(--borde); padding-top: 1.35rem; }
+  summary { cursor: pointer; font-weight: 600; min-height: 3.1rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; list-style: none; border-radius: .25rem; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: ''; width: 1.15rem; height: 1.15rem; flex: none; transition: transform .2s; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b93c0c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
+  details[open] > summary::after { transform: rotate(180deg); }
+  summary:hover { color: var(--coral-osc); }
+  .plegable-cuerpo { display: grid; gap: 1.1rem; padding: .25rem 0 1.35rem; }
+  .plegable-cuerpo.acciones { display: flex; }
+  .plegable-cuerpo > .ayuda { margin: 0; }
+  .panel.plegable { padding: 0 1.25rem; }
+  .panel.plegable .disenos-lista { padding-bottom: 1.25rem; }
+  .tus-datos { border-top: 0; padding: 0 1.25rem; font-size: .92rem; }
+
+  /* ===== Paso 3 ===== */
+  .imprimir { margin: 0 0 1.5rem; }
+  .medidas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: 1.25rem 1.5rem; margin: 0; padding: 0; list-style: none; }
+  .medidas li { font-size: .88rem; color: var(--suave); }
+  .medidas strong { display: block; font-size: 1.08rem; line-height: 1.35; font-weight: 700; letter-spacing: -.015em; color: var(--texto); font-variant-numeric: tabular-nums; }
+  .medidas .ayuda { margin-top: .15rem; font-size: .8rem; }
+  #medidas-clave { margin-bottom: 1.5rem; }
+  .lienzo { width: 100%; overflow-x: auto; border: 1px solid var(--borde); border-radius: var(--radio); background: #fff; }
+  .lienzo canvas { display: block; max-width: 100%; height: auto; }
+  .pagina { margin-top: 1rem; }
+  .pagina h3 { font-size: .92rem; letter-spacing: 0; color: var(--suave); font-weight: 600; }
+  canvas.marcable { cursor: pointer; }
+  .progreso { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: .75rem 0 .5rem; }
+  .progreso p { margin: 0; font-size: .92rem; }
+  .pl-resumen { margin: 0; font-size: .92rem; }
+  .pl-resumen.aviso { color: var(--coral-osc); }
+  .tutorial h4 { font-size: .95rem; margin: .75rem 0 .35rem; }
+  .tutorial ul, .tutorial ol { margin: 0; padding-left: 1.3rem; max-width: 72ch; }
+  .tutorial li { margin: .4rem 0; }
+  .tutorial li::marker { color: var(--coral-osc); font-weight: 700; }
+  .tutorial > ul { margin-bottom: 1rem; }
+  .tutorial ol.tramos { columns: 2 16rem; column-gap: 2rem; font-size: .9rem; max-width: none; }
+  .tutorial ol.tramos li { break-inside: avoid; }
+  .tutorial ol.tramos li::marker { color: #1f5fbf; }
+  .tutorial .corta { color: var(--coral-osc); font-weight: 600; }
+  .tutorial .pasa { color: #2d6a3e; }
+  .guia-pos { font-weight: 700; margin: .75rem 0 .6rem; font-variant-numeric: tabular-nums; }
+  .guia-zona { display: grid; gap: 1rem; }
+  @media (min-width: 1100px) { .guia-zona { grid-template-columns: auto minmax(16rem, 1fr); align-items: start; } }
+  .guia-lienzo canvas { display: block; max-width: 100%; height: auto; border: 1px solid var(--borde); border-radius: var(--radio); }
+  .guia-texto { margin: 0; padding-left: 1.2rem; }
+  .guia-texto li { margin: 0 0 .5rem; }
+  .guia-botones { margin-top: .9rem; }
+
+  .cabe-resultado h3 { font-size: 1rem; margin: 1.1rem 0 .4rem; }
+  .cabe-titular { margin: 0 0 .6rem; }
+  .cabe-veredicto { margin: 0 0 .7rem; padding: .65rem .85rem; border-radius: var(--radio); font-weight: 600; }
+  .cabe-veredicto.ok { background: #e7f5ec; color: #1c5a30; }
+  .cabe-veredicto.justo { background: #fff6d8; color: #6f4d00; }
+  .cabe-veredicto.muy, .cabe-veredicto.no { background: #fde8e6; color: #96231a; }
+  .cabe-alt { margin: 0; padding-left: 1.2rem; }
+  .cabe-alt li { margin: .4rem 0; }
+  .visual-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .disenos-nuevo { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .75rem; }
+  .disenos-nuevo input { flex: 1 1 14rem; }
+  .disenos-lista { list-style: none; margin: 0; padding: 0; display: grid; }
+  .diseno { display: flex; gap: .9rem; align-items: flex-start; padding: .9rem 0; border-top: 1px solid var(--borde); }
+  .diseno-mini { width: 110px; height: auto; border-radius: .4rem; flex: none; }
+  .diseno-info { display: grid; gap: .2rem; }
+  .diseno-info .acciones { margin-top: .4rem; }
+  .diseno-info .acciones button { padding: .4rem .75rem; font-size: .88rem; }
+  @media (max-width: 520px) { .diseno { flex-direction: column; } .diseno-mini { width: 100%; } }
+
+  footer { text-align: center; color: var(--suave); font-size: .85rem; padding: 2rem 1rem; margin-top: 2.5rem; border-top: 1px solid var(--borde); }
+  footer p { margin: .4rem auto; max-width: 80ch; text-wrap: pretty; }
+  footer a { color: var(--texto); font-weight: 500; text-decoration: underline; text-underline-offset: .2em; text-decoration-color: var(--borde-control); }
+  footer nav a { display: inline-block; padding: .4rem .2rem; }
+  footer a:hover { text-decoration-color: var(--coral-osc); text-decoration-thickness: 2px; }
 
   /* ===== Impresión =====
      En pantalla, #impresion está oculto. Al imprimir se muestra SOLO #impresion,
@@ -266,16 +306,17 @@
     .tut-print h3 ~ h3 { margin-top: 3mm; }
     .tut-print ul, .tut-print ol { margin: 0; padding-left: 4mm; }
     .tut-print li { margin: 0 0 1mm; break-inside: avoid; }
-    .tut-print .ayuda { margin: 0 0 1.5mm; font-size: 7.5pt; color: #444; }
+    .tut-print .ayuda { margin: 0 0 1.5mm; font-size: 7.5pt; color: #444; line-height: inherit; max-width: none; }
     .tut-print .corta { font-weight: 600; }
   }
 </style>
 </head>
 <body>
-<header>
-  <h1>Patrón de <span>punto de cruz</span></h1>
+<header class="barra"><a href="https://recursosvidafacil.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M9 21V9"/></svg><span>Recursos Vida Fácil</span></a></header>
+<div class="titulo">
+  <h1>Patrón de punto de cruz</h1>
   <p>Escribe una frase y te preparo el patrón para bordarla, listo para imprimir. Si quieres, añade una foto.</p>
-</header>
+</div>
 
 <main id="principal" data-paso="1">
   <nav class="pasos-nav" aria-label="Pasos">
@@ -298,7 +339,7 @@
 
   <form id="form">
     <section class="panel paso" id="paso-1" aria-labelledby="titulo-1">
-      <h2 id="titulo-1" tabindex="-1">1. Tu frase</h2>
+      <h2 id="titulo-1" tabindex="-1">Tu frase</h2>
       <div>
         <label for="frase">¿Qué quieres bordar?</label>
         <textarea id="frase" spellcheck="false" aria-describedby="ayuda-frase">Hecho con cariño</textarea>
@@ -344,8 +385,10 @@
 
       <div>
         <label for="color">Color del hilo</label>
-        <input type="color" id="color" value="#c41e3a" data-dibujo>
-        <p class="ayuda" id="dmc-info" aria-live="polite"></p>
+        <div class="color-hilo">
+          <input type="color" id="color" value="#e04848" data-dibujo>
+          <p class="ayuda" id="dmc-info" aria-live="polite"></p>
+        </div>
         <button type="button" class="sec" id="btn-dmc" hidden>Usar el tono DMC exacto</button>
       </div>
 
@@ -421,7 +464,7 @@
     </section>
 
     <section class="panel paso" id="paso-2" aria-labelledby="titulo-2" hidden>
-      <h2 id="titulo-2" tabindex="-1">2. Tu cuadro</h2>
+      <h2 id="titulo-2" tabindex="-1">Tu cuadro</h2>
       <label class="check check-grande"><input type="checkbox" id="con-foto" data-comp> Quiero poner una foto junto a la frase</label>
 
       <div id="caja-foto" class="caja-foto" hidden>
@@ -549,7 +592,7 @@
   </form>
 
   <section class="panel paso resultado" id="paso-3" aria-labelledby="titulo-3" hidden>
-    <h2 id="titulo-3" tabindex="-1">3. Borda</h2>
+    <h2 id="titulo-3" tabindex="-1">Borda</h2>
     <p id="sin-diseno" hidden>Primero escribe una frase en el paso 1 y aquí tendrás el patrón.</p>
     <div id="con-diseno">
       <div class="imprimir">
@@ -678,7 +721,7 @@
     <a href="privacy">Privacidad</a> ·
     <a href="cookies">Cookies</a>
   </nav>
-  <p>Letras Caveat, Kalam, Dancing Script, Courier Prime y Cinzel bajo licencia SIL Open Font License 1.1 · Colores DMC aproximados: datos de <a href="https://makebead.com/">MakeBead</a> (CC BY 4.0) · © 2026 Mireia Jiménez Beltrán</p>
+  <p>Letras Caveat, Kalam, Dancing Script, Courier Prime, Cinzel e Inter bajo licencia SIL Open Font License 1.1 · Colores DMC aproximados: datos de <a href="https://makebead.com/">MakeBead</a> (CC BY 4.0) · © 2026 Mireia Jiménez Beltrán</p>
 </footer>
 
 <div id="impresion" aria-hidden="true"></div>

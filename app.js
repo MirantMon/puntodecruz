@@ -1286,8 +1286,8 @@ function cargarAjustes() {
 
 // ===================== Ejemplos para empezar =====================
 const EJEMPLOS = {
-  nombre:  { conFoto: false, trazo: 'fino', campos: { frase: 'Alicia', fuente: 'Dancing Script', lineas: 1, tamano: 34, color: '#c41e3a' } },
-  foto:    { conFoto: true, trazo: 'fino', campos: { frase: 'Siempre juntos', fuente: 'Caveat', lineas: 2, tamano: 26, color: '#c41e3a' } },
+  nombre:  { conFoto: false, trazo: 'fino', campos: { frase: 'Alicia', fuente: 'Dancing Script', lineas: 1, tamano: 34, color: '#e04848' } },
+  foto:    { conFoto: true, trazo: 'fino', campos: { frase: 'Siempre juntos', fuente: 'Caveat', lineas: 2, tamano: 26, color: '#e04848' } },
   azulejo: { conFoto: false, trazo: 'relleno', campos: { frase: 'Mi casa', fuente: 'Cinzel', lineas: 1, tamano: 32, color: '#0e365c' } }   // DMC 820
 };
 // Los ejemplos se ofrecen hasta que se escribe una frase propia, para no pisarla
