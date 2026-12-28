@@ -204,6 +204,7 @@
   .plegable-cuerpo.acciones { display: flex; }
   .plegable-cuerpo > .ayuda { margin: 0; }
   .panel.plegable { padding: 0 1.25rem; }
+  .cuenta { display: inline-block; min-width: 1.6rem; margin-left: .35rem; padding: .05rem .45rem; border-radius: 999px; background: var(--tenue); color: var(--texto); font-size: .82rem; text-align: center; font-variant-numeric: tabular-nums; }
   .panel.plegable .disenos-lista { padding-bottom: 1.25rem; }
   .tus-datos { border-top: 0; padding: 0 1.25rem; font-size: .92rem; }
 
@@ -333,7 +334,7 @@
 
   <div class="columna-pasos">
   <details class="panel plegable" id="det-disenos" hidden>
-    <summary>Mis diseños (<span id="disenos-cuenta">0</span>)</summary>
+    <summary><span>Mis diseños <span class="cuenta" id="disenos-cuenta">0</span></span></summary>
     <ul id="disenos-lista" class="disenos-lista"></ul>
   </details>
 
