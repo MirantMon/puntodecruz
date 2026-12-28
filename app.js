@@ -783,6 +783,18 @@ function agujerosCruz(pasos, p) {
   return subeAlAnterior(pasos, p) ? [[1, 0], [0, 1], [1, 1], [0, 0]] : [[0, 1], [1, 0], [1, 1], [0, 0]];
 }
 
+// Pespunte (punto atrás): sube un agujero por delante y baja donde terminó la puntada anterior.
+// Si por un salto tocara subir por el agujero donde se acaba de bajar, se hace al revés.
+function agujerosPespunte(pasos, p) {
+  let sube, baja = null;
+  for (let k = 0; k <= p; k++) {
+    const [a, b, e2, f] = pasos[k];
+    const alReves = baja && baja[0] === e2 && baja[1] === f;
+    [sube, baja] = alReves ? [[a, b], [e2, f]] : [[e2, f], [a, b]];
+  }
+  return [sube, baja];
+}
+
 function textoPaso(d, k, p, m) {
   const pes = tecnica() === 'pespunte', papel = modo() === 'papel';
   const pasos = pasosDelTramo(d, k), paso = pasos[p];
@@ -800,7 +812,7 @@ function textoPaso(d, k, p, m) {
     partes.push('Salto corto: pasa el hilo por detrás hasta este cuadro.');
   }
   if (pes) {
-    partes.push('Sube la aguja por el agujero 1 y bájala por el agujero 2. En la siguiente puntada, sube un agujero más adelante y baja justo donde terminaste.');
+    partes.push('Sube la aguja por el agujero 1 y bájala por el agujero 2. Así avanzas por detrás y vuelves hacia atrás por delante: el trazo queda continuo.');
   } else if (subeAlAnterior(pasos, p)) {
     partes.push('Este cuadro está justo encima del anterior, así que cambia el orden: si subieras por el agujero donde acabas de bajar, desharías la puntada.');
     partes.push('Sube la aguja por el 1 (arriba a la derecha), bájala por el 2 (abajo a la izquierda), súbela por el 3 (abajo a la derecha) y bájala por el 4 (arriba a la izquierda). Cruz terminada.');
@@ -886,8 +898,7 @@ function dibujarGuia() {
       ctx.lineWidth = k === guia.paso ? Math.max(3, c * 0.18) : Math.max(2, c * 0.12);
       ctx.beginPath(); ctx.moveTo((a - x0) * c, (b - y0) * c); ctx.lineTo((e2 - x0) * c, (f - y0) * c); ctx.stroke();
     });
-    const [a, b, e2, f] = pasos[guia.paso];
-    agujerosNumerados(ctx, [[(a - x0) * c, (b - y0) * c], [(e2 - x0) * c, (f - y0) * c]], c);
+    agujerosNumerados(ctx, agujerosPespunte(pasos, guia.paso).map(([x, y]) => [(x - x0) * c, (y - y0) * c]), c);
   }
 
   // Textos y botones
