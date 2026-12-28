@@ -605,7 +605,7 @@ function pasosTutorial(d, e, o, m) {
   if (pes) {
     P.push(['Pespunte', `Cada línea del patrón es una puntada de agujero a agujero. Sube la aguja un agujero por delante, bájala en el final de la puntada anterior y repite: así el trazo queda continuo. Sigue cada letra como si la escribieras, empezando por el círculo azul.${papel ? ' Tira suave: si tensas, el papel se rasga.' : ''}`]);
   } else {
-    P.push(['Cada cruz', 'Primero la diagonal «/» (de abajo izquierda a arriba derecha) y luego la «\\» por encima. Que la de arriba vaya siempre en el mismo sentido en todo el bordado: es lo que hace que se vea limpio.']);
+    P.push(['Cada cruz', 'Primero la diagonal «/» (de abajo izquierda a arriba derecha) y luego la «\\» por encima. Que la de arriba vaya siempre en el mismo sentido en todo el bordado: es lo que hace que se vea limpio. Si el cuadro siguiente está justo encima, haz la «/» al revés (sube por arriba a la derecha y baja por abajo a la izquierda): así no deshaces la puntada anterior.']);
     P.push(['El orden', 'Borda cada letra como si la escribieras: empieza en su círculo azul y avanza siempre al cuadro de al lado, completando cada cruz antes de pasar a la siguiente. Así no hay saltos largos por detrás. El «Bordar paso a paso» de abajo te lo enseña cruz a cruz. Cuando tengas soltura, en filas rectas puedes hacer primero todas las «/» y volver cerrando con las «\\».']);
   }
   P.push(['Rematar', papel ? 'Cuando acabes un tramo o te queden unos 6 cm de hilo, pasa la aguja por debajo de 2–3 puntadas del revés y pega la punta con cinta.'
@@ -771,6 +771,18 @@ function pasosDelTramo(d, k) {
   return tecnica() === 'pespunte' ? t.rutaP : t.rutaC;
 }
 
+// Cada cruz termina en su esquina de arriba a la izquierda. Si el cuadro siguiente está justo
+// encima, ese agujero es también su esquina de abajo a la izquierda: subir por él desharía la
+// puntada. En ese caso la primera diagonal «/» se hace al revés; la «\» queda encima igualmente.
+function subeAlAnterior(pasos, p) {
+  return p > 0 && pasos[p][0] === pasos[p - 1][0] && pasos[p][1] === pasos[p - 1][1] - 1;
+}
+
+// Esquinas [dx, dy] del cuadro en el orden en que pasa la aguja: sube, baja, sube, baja
+function agujerosCruz(pasos, p) {
+  return subeAlAnterior(pasos, p) ? [[1, 0], [0, 1], [1, 1], [0, 0]] : [[0, 1], [1, 0], [1, 1], [0, 0]];
+}
+
 function textoPaso(d, k, p, m) {
   const pes = tecnica() === 'pespunte', papel = modo() === 'papel';
   const pasos = pasosDelTramo(d, k), paso = pasos[p];
@@ -789,6 +801,9 @@ function textoPaso(d, k, p, m) {
   }
   if (pes) {
     partes.push('Sube la aguja por el agujero 1 y bájala por el agujero 2. En la siguiente puntada, sube un agujero más adelante y baja justo donde terminaste.');
+  } else if (subeAlAnterior(pasos, p)) {
+    partes.push('Este cuadro está justo encima del anterior, así que cambia el orden: si subieras por el agujero donde acabas de bajar, desharías la puntada.');
+    partes.push('Sube la aguja por el 1 (arriba a la derecha), bájala por el 2 (abajo a la izquierda), súbela por el 3 (abajo a la derecha) y bájala por el 4 (arriba a la izquierda). Cruz terminada.');
   } else {
     partes.push('Sube la aguja por el 1 (abajo a la izquierda), bájala por el 2 (arriba a la derecha), súbela por el 3 (abajo a la derecha) y bájala por el 4 (arriba a la izquierda). Cruz terminada.');
   }
@@ -863,7 +878,7 @@ function dibujarGuia() {
     ctx.setLineDash([c * 0.15, c * 0.12]);
     ctx.beginPath(); ctx.moveTo(X + c, Y + c); ctx.lineTo(X, Y); ctx.stroke();
     ctx.setLineDash([]);
-    agujerosNumerados(ctx, [[X, Y + c], [X + c, Y], [X + c, Y + c], [X, Y]], c);
+    agujerosNumerados(ctx, agujerosCruz(pasos, guia.paso).map(([dx, dy]) => [X + dx * c, Y + dy * c]), c);
   } else {
     // Pespunte: puntadas hechas en color, pendientes en claro, la actual con sus 2 agujeros
     pasos.forEach(([a, b, e2, f], k) => {
