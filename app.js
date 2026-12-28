@@ -1252,7 +1252,7 @@ cvComp.addEventListener('keydown', ev => {
 });
 
 // ===================== Guardar y recuperar ajustes =====================
-const CAMPOS = ['modo', 'tecnica', 'hebras', 'firma', 'firma-fuente', 'firma-tamano', 'firma-alin', 'frase', 'fuente', 'lineas', 'tela', 'tamano', 'color', 'bn', 'con-foto', 'disposicion', 'ajuste', 'foto-ancho', 'foto-alto', 'hueco', 'margen', 'borde', 'pl-contenido', 'pl-orient', 'pl-escala', 'pl-lineas', 'tela-mm', 'esp-ancho', 'esp-alto'];
+const CAMPOS = ['modo', 'tecnica', 'hebras', 'firma', 'firma-fuente', 'firma-tamano', 'firma-alin', 'frase', 'fuente', 'lineas', 'tela', 'tamano', 'color', 'bn', 'con-foto', 'disposicion', 'ajuste', 'foto-ancho', 'foto-alto', 'hueco', 'margen', 'borde', 'pl-contenido', 'pl-orient', 'pl-escala', 'pl-lineas', 'pl-espejo', 'tela-mm', 'esp-ancho', 'esp-alto'];
 function leerAjustes() {
   const a = {};
   for (const id of CAMPOS) a[id] = $(id).type === 'checkbox' ? $(id).checked : $(id).value;
@@ -1581,6 +1581,7 @@ function imprimirPatron() {
 // Dibuja en SVG (medidas en mm) un punto en cada agujero de la tela/papel.
 // Si no cabe en un A4, se divide en hojas que se recortan por la línea y se unen.
 // Calcula qué se imprime, a qué escala y en cuántas hojas (lo usan el resumen y la impresión)
+const ROTULO = 7, SEPARA = 8;      // mm: rótulo de cada plantilla y hueco entre la normal y la de espejo
 function planPlantilla() {
   if (!ultimo) return null;
   const { d } = ultimo, o = opcionesComp();
@@ -1591,19 +1592,24 @@ function planPlantilla() {
   const Z = soloTexto
     ? { x: e.T.x * 10 - 5, y: e.T.y * 10 - 5, w: e.tw * 10 + 10, h: e.th * 10 + 10 }
     : { x: 0, y: 0, w: e.W * 10, h: e.H * 10 };
-  const hojas = or => Math.ceil(Z.w * k / A4[or].w - 1e-6) * Math.ceil(Z.h * k / (A4[or].h - CAB) - 1e-6);
+  const espejo = $('pl-espejo').checked;
+  const porCara = or => Math.ceil(Z.w * k / A4[or].w - 1e-6) * Math.ceil(Z.h * k / (A4[or].h - CAB) - 1e-6);
+  // La de espejo va debajo de la normal si caben las dos en la hoja; si no, en hojas aparte
+  const caben = or => porCara(or) === 1 && 2 * (Z.h * k + ROTULO) + SEPARA <= A4[or].h - CAB + 1e-6;
+  const hojas = or => !espejo ? porCara(or) : caben(or) ? 1 : 2 * porCara(or);
   const elegida = $('pl-orient').value;
   const orient = elegida !== 'auto' ? elegida : hojas('vertical') <= hojas('apaisada') ? 'vertical' : 'apaisada';
   const aw = A4[orient].w, ah = A4[orient].h - CAB;
   const nC = Math.ceil(Z.w * k / aw - 1e-6), nF = Math.ceil(Z.h * k / ah - 1e-6);
-  return { d, o, e, soloTexto, k, Z, orient, aw, ah, nC, nF, total: nC * nF };
+  return { d, o, e, soloTexto, k, Z, orient, aw, ah, nC, nF, espejo, juntas: espejo && caben(orient), total: nC * nF, hojas: hojas(orient) };
 }
 
 // Escala máxima (en % entero) para que la zona quepa en una sola hoja
 function escalaUnaHoja() {
   const p = planPlantilla();
   if (!p) return 100;
-  const cabe = or => Math.min(A4[or].w / p.Z.w, (A4[or].h - CAB) / p.Z.h);
+  const cabe = or => Math.min(A4[or].w / p.Z.w,
+    p.espejo ? (A4[or].h - CAB - SEPARA - 2 * ROTULO) / (2 * p.Z.h) : (A4[or].h - CAB) / p.Z.h);
   const or = $('pl-orient').value;
   const f = or === 'auto' ? Math.max(cabe('vertical'), cabe('apaisada')) : cabe(or);
   return Math.max(25, Math.min(400, Math.floor(f * 100)));
@@ -1614,7 +1620,7 @@ function pintarResumenPlantilla() {
   if (!p) { r.textContent = ''; return; }
   const { e, k, Z, soloTexto } = p;
   const pct = Math.round(k * 100);
-  let t = `Medirá ${fmt(Z.w * k / 10)} × ${fmt(Z.h * k / 10)} cm y ocupará ${p.total} ${p.total === 1 ? 'hoja' : 'hojas'} A4 en ${p.orient === 'vertical' ? 'vertical' : 'horizontal'}.`;
+  let t = `Medirá ${fmt(Z.w * k / 10)} × ${fmt(Z.h * k / 10)} cm y ocupará ${p.hojas} ${p.hojas === 1 ? 'hoja' : 'hojas'} A4 en ${p.orient === 'vertical' ? 'vertical' : 'horizontal'}${p.espejo ? ', con la de espejo incluida' : ''}.`;
   if (pct !== 100) {
     if (p.o.conFoto) t += ` Al ${pct} %, imprime también la foto al ${pct} %: ${fmt(e.fw * k)} × ${fmt(e.fh * k)} cm.`;
     if (modo() === 'tela') t += ' Ojo: en tela los agujeros ya no coincidirán con la cuadrícula de la aida; la escala solo tiene sentido en papel.';
@@ -1622,6 +1628,8 @@ function pintarResumenPlantilla() {
   if (soloTexto && p.o.conFoto) {
     const dx = (Z.x / 10 - e.F.x - p.o.borde) * k, dy = (Z.y / 10 - e.F.y - p.o.borde) * k;
     t += ` Para colocarla: la esquina superior izquierda de la línea de puntos va ${fmt(Math.abs(dx))} cm ${dx >= 0 ? 'a la derecha' : 'a la izquierda'} y ${fmt(Math.abs(dy))} cm ${dy >= 0 ? 'por debajo' : 'por encima'} de la esquina superior izquierda de la foto.`;
+    // Vista por detrás, la izquierda de la foto queda a la derecha
+    if (p.espejo) t += ` La de espejo, con la foto boca abajo: la esquina superior derecha de la línea de puntos va ${fmt(Math.abs(dx))} cm ${dx >= 0 ? 'a la izquierda' : 'a la derecha'} y ${fmt(Math.abs(dy))} cm ${dy >= 0 ? 'por debajo' : 'por encima'} de la esquina superior derecha.`;
   }
   r.textContent = t;
   r.classList.toggle('aviso', pct !== 100 && modo() === 'tela');
@@ -1633,7 +1641,7 @@ function pintarResumenPlantilla() {
 function imprimirPlantilla() {
   const p = planPlantilla();
   if (!p) return;
-  const { d, o, e, soloTexto, k, Z, orient, aw, ah, nC, nF, total } = p;
+  const { d, o, e, soloTexto, k, Z, orient, aw, ah, nC, nF, total, espejo, juntas } = p;
   const mmP = e.cmPunto * 10;                                  // mm por puntada (antes de escalar)
   const X = v => n1(v * k), conLineas = $('pl-lineas').checked;
   const px = c => e.T.x * 10 + c * mmP, py = c => e.T.y * 10 + c * mmP;
@@ -1659,17 +1667,21 @@ function imprimirPlantilla() {
     const [a, b] = c.split(',').map(Number);
     puntos += `<circle cx="${X(px(a))}" cy="${X(py(b))}" r="${r}"/>`;
   }
-  let fondo = '';
+  let fondo = '', rotuloFoto = () => '';
   if (!soloTexto) {
     fondo += `<rect x="0" y="0" width="${X(e.W * 10)}" height="${X(e.H * 10)}" fill="none" stroke="#999" stroke-width=".3" stroke-dasharray="3 2"/>`;
     const fx = e.F.x * 10, fy = e.F.y * 10, fw = e.pw * 10, fh = e.ph * 10;
     if (o.conFoto) fondo += `<rect x="${X(fx)}" y="${X(fy)}" width="${X(fw)}" height="${X(fh)}" fill="#f2f2f2" stroke="#666" stroke-width=".3" stroke-dasharray="2 1.5"/>`;
-    if (o.conFoto) fondo += `<text x="${X(fx + fw / 2)}" y="${X(fy + fh / 2)}" font-size="5" text-anchor="middle" fill="#666" font-family="sans-serif">FOTO ${fmt(e.pw * k)} × ${fmt(e.ph * k)} cm</text>`;
+    if (o.conFoto) rotuloFoto = inv => `<text x="${X(inv ? 2 * Z.x + Z.w - fx - fw / 2 : fx + fw / 2)}" y="${X(fy + fh / 2)}" font-size="5" text-anchor="middle" fill="#666" font-family="sans-serif">FOTO ${fmt(e.pw * k)} × ${fmt(e.ph * k)} cm</text>`;
   } else {
     // Solo el texto: un rectángulo de puntos que sirve para recortar y alinear sobre la foto
     fondo += `<rect x="${X(Z.x)}" y="${X(Z.y)}" width="${X(Z.w)}" height="${X(Z.h)}" fill="none" stroke="#999" stroke-width=".3" stroke-dasharray="3 2"/>`;
   }
-  const dibujo = fondo + (conLineas ? `<path d="${lineas}" stroke="#c8c8c8" stroke-width=".2" fill="none"/>` : '') + `<g fill="#000">${puntos}</g>`;
+  const trazos = fondo + (conLineas ? `<path d="${lineas}" stroke="#c8c8c8" stroke-width=".2" fill="none"/>` : '') + `<g fill="#000">${puntos}</g>`;
+
+  const dibujo = trazos + rotuloFoto(false);
+  // En espejo: el mismo dibujo volteado de izquierda a derecha dentro de su zona
+  const dibujoEspejo = `<g transform="matrix(-1 0 0 1 ${n1((2 * Z.x + Z.w) * k)} 0)">${trazos}</g>` + rotuloFoto(true);
 
   // Regla de comprobación de 5 cm (siempre a tamaño real)
   let marcas = '';
@@ -1680,29 +1692,46 @@ function imprimirPlantilla() {
   imp.innerHTML = '';
   fijarPagina(orient);
   const pct = Math.round(k * 100);
-  let n = 0;
   const zx = Z.x * k, zy = Z.y * k, zw = Z.w * k, zh = Z.h * k;
-  for (let fy = 0; fy < nF; fy++) for (let fx = 0; fx < nC; fx++) {
-    n++;
-    const x0 = zx + fx * aw, y0 = zy + fy * ah;
-    const w = Math.min(aw, zx + zw - x0), h = Math.min(ah, zy + zh - y0);
-    const vecinas = [];
-    if (fx > 0) vecinas.push(`izquierdo con la hoja ${n - 1}`);
-    if (fy > 0) vecinas.push(`superior con la hoja ${n - nC}`);
-    const detalle = (total > 1 ? `Hoja ${n} de ${total}` + (vecinas.length ? ` · une el borde ${vecinas.join(' y el ')}` : '') + ' · ' : '')
-      + (pct !== 100 ? `escala ${pct} % · ` : '') + (soloTexto ? `recorta por la línea de puntos y colócala sobre ${o.conFoto ? 'la foto' : 'el papel'}` : fraseCorta());
-    const hoja = nuevaHoja(orient, 'Plantilla para perforar', detalle);
-    const cab = hoja.querySelector('.hoja-cab');
-    const rg = el('div', 'regla'); rg.innerHTML = regla; cab.appendChild(rg);
-    const cuerpo = el('div', 'plantilla');
-    const corte = total > 1 ? `<rect x="${n1(x0)}" y="${n1(y0)}" width="${n1(w)}" height="${n1(h)}" fill="none" stroke="#000" stroke-width=".25" stroke-dasharray="1 1"/>` : '';
-    cuerpo.innerHTML = `<svg width="${n1(w)}mm" height="${n1(h)}mm" viewBox="${n1(x0)} ${n1(y0)} ${n1(w)} ${n1(h)}">${dibujo}${corte}</svg>`;
-    hoja.appendChild(cuerpo);
+  // Una cara completa (normal o en espejo), partida en las hojas que haga falta
+  const imprimirCara = (dib, titulo) => {
+    let n = 0;
+    for (let fy = 0; fy < nF; fy++) for (let fx = 0; fx < nC; fx++) {
+      n++;
+      const x0 = zx + fx * aw, y0 = zy + fy * ah;
+      const w = Math.min(aw, zx + zw - x0), h = Math.min(ah, zy + zh - y0);
+      const vecinas = [];
+      if (fx > 0) vecinas.push(`izquierdo con la hoja ${n - 1}`);
+      if (fy > 0) vecinas.push(`superior con la hoja ${n - nC}`);
+      const detalle = (total > 1 ? `Hoja ${n} de ${total}` + (vecinas.length ? ` · une el borde ${vecinas.join(' y el ')}` : '') + ' · ' : '')
+        + (pct !== 100 ? `escala ${pct} % · ` : '') + (soloTexto ? `recorta por la línea de puntos y colócala sobre ${o.conFoto ? 'la foto' : 'el papel'}` : fraseCorta());
+      const hoja = nuevaHoja(orient, titulo, detalle);
+      const cab = hoja.querySelector('.hoja-cab');
+      const rg = el('div', 'regla'); rg.innerHTML = regla; cab.appendChild(rg);
+      const cuerpo = el('div', 'plantilla');
+      const corte = total > 1 ? `<rect x="${n1(x0)}" y="${n1(y0)}" width="${n1(w)}" height="${n1(h)}" fill="none" stroke="#000" stroke-width=".25" stroke-dasharray="1 1"/>` : '';
+      cuerpo.innerHTML = `<svg width="${n1(w)}mm" height="${n1(h)}mm" viewBox="${n1(x0)} ${n1(y0)} ${n1(w)} ${n1(h)}">${dib}${corte}</svg>`;
+      hoja.appendChild(cuerpo);
+    }
+  };
+  const lado = o.conFoto ? 'de la foto' : 'del papel';
+  if (juntas) {
+    // Las dos en la misma hoja: la normal arriba y la de espejo justo debajo
+    const hoja = nuevaHoja(orient, 'Plantilla para perforar', (pct !== 100 ? `escala ${pct} % · ` : '') + (soloTexto ? 'recorta por la línea de puntos la que vayas a usar' : fraseCorta()));
+    const rg = el('div', 'regla'); rg.innerHTML = regla; hoja.querySelector('.hoja-cab').appendChild(rg);
+    for (const [dib, rotulo] of [[dibujo, `Normal: se coloca por delante ${lado}`], [dibujoEspejo, `En espejo: se coloca por detrás ${lado}`]]) {
+      const cuerpo = el('div', 'plantilla');
+      cuerpo.innerHTML = `<svg width="${n1(zw)}mm" height="${n1(zh)}mm" viewBox="${n1(zx)} ${n1(zy)} ${n1(zw)} ${n1(zh)}">${dib}</svg>`;
+      hoja.append(el('p', 'plantilla-rotulo', rotulo), cuerpo);
+    }
+  } else {
+    imprimirCara(dibujo, 'Plantilla para perforar');
+    if (espejo) imprimirCara(dibujoEspejo, `Plantilla en espejo (por detrás ${lado})`);
   }
   lanzarImpresion();
 }
 
-for (const id of ['pl-contenido', 'pl-orient', 'pl-escala', 'pl-lineas']) {
+for (const id of ['pl-contenido', 'pl-orient', 'pl-escala', 'pl-lineas', 'pl-espejo']) {
   $(id).addEventListener('input', pintarResumenPlantilla);
   $(id).addEventListener('change', () => { pintarResumenPlantilla(); guardarAjustes(); });
 }
