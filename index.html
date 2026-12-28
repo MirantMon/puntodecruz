@@ -334,6 +334,15 @@
       </fieldset>
 
       <div>
+        <label for="tecnica">Puntada</label>
+        <select id="tecnica" data-dibujo aria-describedby="ayuda-tecnica">
+          <option value="cruz">Punto de cruz (crucecitas)</option>
+          <option value="pespunte">Pespunte (línea continua)</option>
+        </select>
+        <p class="ayuda" id="ayuda-tecnica">Cámbiala y mira en el dibujo cómo queda.</p>
+      </div>
+
+      <div>
         <label for="color">Color del hilo</label>
         <input type="color" id="color" value="#c41e3a" data-dibujo>
         <p class="ayuda" id="dmc-info" aria-live="polite"></p>
@@ -476,26 +485,17 @@
       </details>
 
       <details class="plegable" id="det-tela">
-        <summary>Tela, puntada e hilo</summary>
+        <summary>Tela e hilo</summary>
         <div class="plegable-cuerpo">
-          <p class="ayuda">Si es tu primera vez, deja esto como está: tela aida 14, punto de cruz y 2 hebras es lo más habitual.</p>
-          <div class="fila">
-            <div>
-              <label for="modo">Vas a bordar sobre</label>
-              <select id="modo" data-dibujo>
-                <option value="tela">Tela</option>
-                <option value="papel">Papel o cartulina</option>
-              </select>
-            </div>
-            <div>
-              <label for="tecnica">Puntada</label>
-              <select id="tecnica" data-dibujo>
-                <option value="cruz">Punto de cruz</option>
-                <option value="pespunte">Pespunte (línea)</option>
-              </select>
-            </div>
+          <p class="ayuda">Si es tu primera vez, deja esto como está: tela aida 14 y 2 hebras es lo más habitual.</p>
+          <div>
+            <label for="modo">Vas a bordar sobre</label>
+            <select id="modo" data-dibujo>
+              <option value="tela">Tela</option>
+              <option value="papel">Papel o cartulina</option>
+            </select>
+            <p class="ayuda">Si eliges papel, la puntada cambia a pespunte, que necesita la mitad de agujeros. Puedes volver a cambiarla en «Tu frase».</p>
           </div>
-          <p class="ayuda">El pespunte es una línea continua. En papel es lo más recomendable, porque necesita la mitad de agujeros.</p>
           <div>
             <label for="tela">Tamaño de los cuadros de la tela</label>
             <select id="tela" data-comp>
