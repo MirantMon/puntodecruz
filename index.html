@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Patrón de punto de cruz · Frases a mano</title>
-<meta name="description" content="Escribe una frase, súbela junto a una foto, colócala a tu gusto y obtén el patrón de punto de cruz y el tamaño exacto al que imprimir la foto.">
+<meta name="description" content="Escribe una frase y obtén gratis su patrón de punto de cruz, listo para imprimir, con lista de la compra e instrucciones. Si quieres, combínala con una foto.">
 <meta property="og:title" content="Patrón de punto de cruz · Frases a mano">
 <meta property="og:description" content="Convierte cualquier frase en un patrón de punto de cruz y compón el cuadro con tu foto.">
 <meta property="og:url" content="https://puntodecruz.recursosvidafacil.com">
@@ -59,14 +59,8 @@
   h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; margin: 0; font-size: clamp(1.6rem, 4vw, 2.4rem); line-height: 1.1; }
   h1 span { color: var(--rojo); }
   header p { margin: .4rem 0 0; color: var(--suave); }
-  main { max-width: 1240px; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; }
-  @media (min-width: 900px) { main { grid-template-columns: 350px minmax(0, 1fr); align-items: start; } }
 
   .panel { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio); padding: 1rem; }
-  form.panel { display: grid; gap: .9rem; }
-  @media (min-width: 900px) { form.panel { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; } }
-  form h2 { font-size: 1rem; margin: .4rem 0 0; padding-top: .8rem; border-top: 1px solid var(--borde); color: var(--rojo-osc); }
-  form h2:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
   label { font-weight: 600; font-size: .92rem; display: block; margin-bottom: .25rem; }
   .ayuda { font-size: .8rem; color: var(--suave); margin: .2rem 0 0; }
   textarea, select, input[type=number], input[type=text] {
@@ -98,25 +92,25 @@
   button.sec:hover { background: #fbeef0; }
   .acciones { display: flex; gap: .5rem; flex-wrap: wrap; }
 
-  #info { font-size: .95rem; margin: 0 0 .75rem; }
+  #info { font-size: .88rem; margin: .2rem 0 0; text-align: center; }
+  #info:empty { margin: 0; }
   #aviso { color: var(--rojo-osc); font-weight: 600; }
-  .resultado h2 { font-family: Georgia, serif; font-size: 1.25rem; margin: 0 0 .6rem; }
   .lienzo { width: 100%; overflow-x: auto; border: 1px solid var(--borde); border-radius: 8px; background: #fff; }
   .lienzo canvas { display: block; max-width: 100%; height: auto; }
-  #comp { width: 100%; height: auto; touch-action: none; cursor: grab; border-radius: 8px; display: block; margin: 0 auto; }
-  #comp.arrastrando { cursor: grabbing; }
+  #comp { width: 100%; height: auto; border-radius: 8px; display: block; margin: 0 auto; }
   .medidas { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .6rem; margin: .8rem 0 0; padding: 0; list-style: none; }
   .medidas li { background: #f8f3ea; border-radius: 8px; padding: .6rem .75rem; font-size: .9rem; }
   .medidas strong { display: block; font-size: 1.15rem; color: var(--rojo-osc); }
   .pagina { margin-top: 1rem; }
   .pagina h3 { font-size: .95rem; margin: 0 0 .35rem; color: var(--suave); font-weight: 600; }
-  .resultado section + section { margin-top: 1.75rem; }
+  .resultado section { margin-top: 1.75rem; }
   footer { text-align: center; color: var(--suave); font-size: .85rem; padding: 1.5rem 1rem 2rem; }
   footer p { margin: .35rem 0; }
   .muestra-dmc { display: inline-block; width: 1rem; height: 1rem; border-radius: 4px; border: 1px solid rgba(0,0,0,.3); vertical-align: -3px; margin-right: .4rem; }
   #btn-dmc { margin-top: .3rem; }
   .tutorial h3 { font-size: 1rem; margin: 1.1rem 0 .4rem; color: var(--rojo-osc); }
   .tutorial h3:first-child { margin-top: 0; }
+  .tutorial h4 { font-size: .98rem; margin: 0 0 .3rem; }
   .tutorial ul, .tutorial ol { margin: 0; padding-left: 1.3rem; }
   .tutorial li { margin: .3rem 0; }
   .tutorial ol.tramos { columns: 2 16rem; column-gap: 2rem; font-size: .9rem; }
@@ -127,8 +121,6 @@
   .progreso { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: .5rem; }
   .progreso p { margin: 0; font-size: .92rem; }
   canvas.marcable { cursor: pointer; }
-  .opc-plantilla { margin-top: 1rem; padding: .8rem; border: 1px solid var(--borde); border-radius: 10px; background: #fbf7ef; }
-  .opc-plantilla legend { padding: 0 .3rem; }
   .fila3 { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
   .pl-resumen { margin: .5rem 0 0; font-size: .92rem; }
   .pl-resumen.aviso { color: var(--rojo-osc); }
@@ -163,6 +155,76 @@
   .guia-botones { margin-top: .8rem; }
   footer a { color: var(--rojo-osc); text-decoration: underline; }
   footer a:hover { text-decoration-thickness: 2px; }
+
+  /* ===== Tres pasos =====
+     En móvil el dibujo se queda pegado arriba (pasos 1 y 2); en escritorio va en una columna al lado. */
+  [hidden] { display: none !important; }
+  main { max-width: 1240px; margin: 0 auto; padding: 1rem; }
+  main > * + * { margin-top: 1rem; }
+  .pasos-nav { display: flex; gap: .4rem; }
+  .pasos-nav button { flex: 1; display: flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.75rem; padding: .4rem .5rem;
+    background: var(--panel); color: var(--texto); border: 1px solid #cbbfae; }
+  .pasos-nav button:hover { background: #fbeef0; }
+  .pasos-nav button[aria-current] { background: var(--rojo); border-color: var(--rojo); color: #fff; }
+  .pasos-nav .num { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #efe6d6; color: var(--texto); font-size: .85rem; flex: none; }
+  .pasos-nav [aria-current] .num { background: #fff; color: var(--rojo-osc); }
+  @media (max-width: 420px) { .pasos-nav .num { display: none; } .pasos-nav button { font-size: .95rem; } }
+  .dibujo { padding: .6rem; }
+  .comp-marco { width: 100%; }
+  .resumen-corto { margin: .4rem 0 0; font-size: .88rem; text-align: center; }
+  .resumen-corto:empty { display: none; }
+  .columna-pasos { display: grid; gap: .75rem; }
+  .columna-pasos > .pl-resumen:empty { display: none; }
+  .plegable + .plegable { margin-top: .75rem; }
+  .paso { display: grid; gap: 1.1rem; }
+  .paso h2 { font-family: Georgia, "Times New Roman", serif; font-size: 1.35rem; margin: 0; outline: none; }
+  .paso h3 { font-size: 1.08rem; margin: 0 0 .4rem; }
+  .paso-pie { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .paso-pie button { min-height: 2.9rem; }
+  .paso-pie button:last-child:not(:first-child), .paso-pie button:not(.sec) { flex: 1 1 auto; }
+  .plegable { border: 1px solid var(--borde); border-radius: 10px; background: #fbf7ef; }
+  .paso > .plegable + .plegable { margin-top: -.5rem; }
+  .columna-pasos > .plegable + .plegable { margin-top: 0; }
+  summary { cursor: pointer; font-weight: 600; padding: .65rem .8rem; min-height: 2.75rem; border-radius: 10px; }
+  .panel.plegable { padding: 0; }
+  .panel.plegable .disenos-lista { margin: 0; padding: 0 .8rem .8rem; }
+  .plegable-cuerpo { display: grid; gap: .9rem; padding: .2rem .8rem .9rem; }
+  .plegable-cuerpo.acciones { display: flex; }
+  .plegable-cuerpo > .ayuda { margin: 0; }
+  .plegable .plegable-cuerpo .lienzo { min-width: 0; }
+  .ejemplos p { margin: 0 0 .35rem; font-size: .92rem; }
+  .letras { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; }
+  .letras label { margin: 0; font-weight: 400; font-size: 1.25rem; line-height: 1.2; display: flex; align-items: center; gap: .5rem; min-height: 3rem;
+    padding: .35rem .7rem; border: 1px solid #cbbfae; border-radius: 8px; background: #fff; cursor: pointer; }
+  .letras label:has(:checked) { border-color: var(--rojo); box-shadow: inset 0 0 0 1px var(--rojo); background: #fdf5f6; }
+  .letras input { accent-color: var(--rojo); flex: none; }
+  .check-grande { font-weight: 600; font-size: 1rem; min-height: 2.75rem; margin: 0; }
+  .caja-foto { display: grid; gap: .9rem; }
+  .solo-teclado { display: none; }
+  @media (hover: hover) and (pointer: fine) { .solo-teclado { display: inline; } }
+  .imprimir { margin: 0 0 1rem; }
+  #medidas-clave { margin-bottom: 1rem; }
+  button.grande { width: 100%; font-size: 1.1rem; min-height: 3.2rem; }
+  .paso .medidas { margin: 0; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); }
+  .tutorial .plegable { margin-top: .75rem; }
+  .tus-datos { background: none; font-size: .92rem; }
+  /* Al arrastrar con el dedo: solo en el paso 2 y con foto; si no, el dedo desplaza la página */
+  #comp { touch-action: auto; cursor: default; }
+  #comp.movible { cursor: grab; }
+  main[data-paso="2"] #comp.movible { touch-action: none; }
+  #comp.arrastrando { cursor: grabbing; }
+  @media (max-width: 899px) and (min-height: 480px) {
+    main:not([data-paso="3"]) .dibujo { position: sticky; top: 0; z-index: 5; box-shadow: 0 4px 12px rgba(60,40,20,.14); }
+  }
+  @media (max-width: 899px) { textarea, input, select, summary, .paso button { scroll-margin-top: 45vh; } #paso-3 * { scroll-margin-top: 1rem; } }
+  @media (min-width: 900px) {
+    main { display: grid; gap: 1rem; align-items: start; grid-template-columns: 420px minmax(0, 1fr); grid-template-areas: "nav nav" "pasos dibujo"; }
+    main[data-paso="3"] { grid-template-columns: minmax(0, 1fr) 340px; }
+    main > * + * { margin-top: 0; }
+    .pasos-nav { grid-area: nav; }
+    .dibujo { grid-area: dibujo; position: sticky; top: 1rem; padding: 1rem; }
+    .columna-pasos { grid-area: pasos; }
+  }
 
   /* ===== Impresión =====
      En pantalla, #impresion está oculto. Al imprimir se muestra SOLO #impresion,
@@ -212,321 +274,401 @@
 <body>
 <header>
   <h1>Patrón de <span>punto de cruz</span></h1>
-  <p>Escribe tu frase, súbela junto a una foto y colócala a tu gusto. Te doy el patrón y el tamaño exacto al que imprimir la foto.</p>
+  <p>Escribe una frase y te preparo el patrón para bordarla, listo para imprimir. Si quieres, añade una foto.</p>
 </header>
 
-<main>
-  <form class="panel" id="form">
-    <h2>Bordado</h2>
-    <div class="fila">
+<main id="principal" data-paso="1">
+  <nav class="pasos-nav" aria-label="Pasos">
+    <button type="button" data-ir="1" aria-current="step"><span class="num" aria-hidden="true">1</span> Tu frase</button>
+    <button type="button" data-ir="2"><span class="num" aria-hidden="true">2</span> Tu cuadro</button>
+    <button type="button" data-ir="3"><span class="num" aria-hidden="true">3</span> Borda</button>
+  </nav>
+
+  <section class="panel dibujo" id="seccion-comp" aria-label="Así va quedando">
+    <div class="comp-marco"><canvas id="comp" role="img" aria-label="Composición del cuadro"></canvas></div>
+    <p id="resumen-corto" class="resumen-corto"></p>
+    <p id="info" aria-live="polite">Cargando letras…</p>
+  </section>
+
+  <div class="columna-pasos">
+  <details class="panel plegable" id="det-disenos" hidden>
+    <summary>Mis diseños (<span id="disenos-cuenta">0</span>)</summary>
+    <ul id="disenos-lista" class="disenos-lista"></ul>
+  </details>
+
+  <form id="form">
+    <section class="panel paso" id="paso-1" aria-labelledby="titulo-1">
+      <h2 id="titulo-1" tabindex="-1">1. Tu frase</h2>
       <div>
-        <label for="modo">Vas a bordar sobre</label>
-        <select id="modo" data-dibujo>
-          <option value="tela">Tela</option>
-          <option value="papel">Papel o cartulina</option>
-        </select>
+        <label for="frase">¿Qué quieres bordar?</label>
+        <textarea id="frase" spellcheck="false" aria-describedby="ayuda-frase">Hecho con cariño</textarea>
+        <p class="ayuda" id="ayuda-frase">Pulsa Intro si quieres cortar la línea en un punto concreto.</p>
       </div>
+      <div id="ejemplos" class="ejemplos" role="group" aria-labelledby="ejemplos-titulo">
+        <p id="ejemplos-titulo">¿Sin ideas? Empieza con un ejemplo:</p>
+        <div class="acciones">
+          <button type="button" class="sec" data-ejemplo="nombre">Un nombre</button>
+          <button type="button" class="sec" data-ejemplo="foto">Frase con foto</button>
+          <button type="button" class="sec" data-ejemplo="azulejo">Estilo azulejo</button>
+        </div>
+      </div>
+
+      <fieldset>
+        <legend>Letra</legend>
+        <div class="letras" id="letras">
+          <label style="font-family:'Caveat'"><input type="radio" name="letra" value="Caveat" checked> Manuscrita</label>
+          <label style="font-family:'Kalam'"><input type="radio" name="letra" value="Kalam"> Manuscrita clara</label>
+          <label style="font-family:'Dancing Script'"><input type="radio" name="letra" value="Dancing Script"> Caligráfica</label>
+          <label style="font-family:'Courier Prime'"><input type="radio" name="letra" value="Courier Prime"> Máquina</label>
+          <label style="font-family:'Cinzel'"><input type="radio" name="letra" value="Cinzel"> Azulejo</label>
+        </div>
+        <!-- Guarda el valor elegido arriba: lo usan el generador y los diseños guardados -->
+        <select id="fuente" hidden aria-hidden="true" tabindex="-1">
+          <option value="Caveat">Caveat</option>
+          <option value="Kalam">Kalam</option>
+          <option value="Dancing Script">Dancing Script</option>
+          <option value="Courier Prime">Courier Prime</option>
+          <option value="Cinzel">Cinzel</option>
+        </select>
+        <p class="ayuda" id="ayuda-fuente" hidden>Esta letra (Cinzel) imita los azulejos valencianos. Solo tiene mayúsculas (las minúsculas salen como mayúsculas pequeñas) y luce mejor con trazo «Relleno» o «Contorno» y tamaño 30 o más. El azul cobalto típico es el DMC 820 o el 796.</p>
+      </fieldset>
+
       <div>
-        <label for="tecnica">Puntada</label>
-        <select id="tecnica" data-dibujo>
-          <option value="cruz">Punto de cruz</option>
-          <option value="pespunte">Pespunte (línea)</option>
-        </select>
+        <label for="color">Color del hilo</label>
+        <input type="color" id="color" value="#c41e3a" data-dibujo>
+        <p class="ayuda" id="dmc-info" aria-live="polite"></p>
+        <button type="button" class="sec" id="btn-dmc" hidden>Usar el tono DMC exacto</button>
       </div>
-    </div>
-    <div>
-      <label for="hebras">Hebras de hilo</label>
-      <select id="hebras" data-dibujo>
-        <option value="1">1 hebra (trazo muy fino)</option>
-        <option value="2" selected>2 hebras (lo habitual)</option>
-        <option value="3">3 hebras (trazo grueso)</option>
-      </select>
-      <p class="ayuda">El pespunte es una línea continua, como la letra de la foto de ejemplo; en papel es lo más recomendable porque necesita la mitad de agujeros.</p>
-    </div>
 
-    <h2>Texto</h2>
-    <div>
-      <label for="frase">Frase</label>
-      <textarea id="frase" spellcheck="false">Gracias por ser idiota</textarea>
-      <p class="ayuda">Si pulsas Intro para cortar la frase a tu gusto, se respetan tus saltos de línea.</p>
-    </div>
+      <details class="plegable">
+        <summary>Más opciones de la letra</summary>
+        <div class="plegable-cuerpo">
+          <div>
+            <label for="tamano">Tamaño de letra: <output id="tamano-out" for="tamano">26</output></label>
+            <input type="range" id="tamano" min="14" max="44" step="1" value="26">
+            <p class="ayuda">Son cuadros de alto. Por debajo de 14 la letra ya no se lee.</p>
+          </div>
+          <div>
+            <label for="lineas">Repartir la frase en</label>
+            <select id="lineas">
+              <option value="1">1 línea</option><option value="2" selected>2 líneas</option>
+              <option value="3">3 líneas</option><option value="4">4 líneas</option>
+            </select>
+          </div>
+          <fieldset>
+            <legend>Trazo</legend>
+            <div class="opciones">
+              <label><input type="radio" name="trazo" value="fino" checked> Fino (1 puntada)</label>
+              <label><input type="radio" name="trazo" value="relleno"> Relleno</label>
+              <label><input type="radio" name="trazo" value="contorno"> Contorno</label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Alineación de las líneas</legend>
+            <div class="opciones">
+              <label><input type="radio" name="alin" value="izq"> Izquierda</label>
+              <label><input type="radio" name="alin" value="centro" checked> Centro</label>
+              <label><input type="radio" name="alin" value="der"> Derecha</label>
+            </div>
+          </fieldset>
+        </div>
+      </details>
 
-    <div>
-      <label for="fuente">Letra</label>
-      <select id="fuente">
-        <option value="Caveat">Caveat · manuscrita suelta</option>
-        <option value="Kalam">Kalam · manuscrita clara</option>
-        <option value="Dancing Script">Dancing Script · caligráfica</option>
-        <option value="Courier Prime">Courier Prime · máquina de escribir</option>
-        <option value="Cinzel">Cinzel · azulejo valenciano (romana)</option>
-      </select>
-    </div>
+      <details class="plegable">
+        <summary>Añadir firma o segunda frase</summary>
+        <div class="plegable-cuerpo">
+          <div>
+            <label for="firma">Firma o segunda frase</label>
+            <input type="text" id="firma" placeholder="Por ejemplo: Mireia, 2026" autocomplete="off">
+          </div>
+          <div class="fila">
+            <div>
+              <label for="firma-fuente">Letra de la firma</label>
+              <select id="firma-fuente">
+                <option value="Caveat">Manuscrita</option>
+                <option value="Kalam">Manuscrita clara</option>
+                <option value="Dancing Script" selected>Caligráfica</option>
+                <option value="Courier Prime">Máquina</option>
+                <option value="Cinzel">Azulejo</option>
+              </select>
+            </div>
+            <div>
+              <label for="firma-alin">Posición</label>
+              <select id="firma-alin">
+                <option value="izq">Debajo, a la izquierda</option>
+                <option value="centro">Debajo, centrada</option>
+                <option value="der" selected>Debajo, a la derecha</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="firma-tamano">Tamaño de la firma: <output id="firma-tamano-out" for="firma-tamano">18</output></label>
+            <input type="range" id="firma-tamano" min="14" max="40" step="1" value="18">
+          </div>
+        </div>
+      </details>
 
-    <div class="fila">
-      <div>
-        <label for="lineas">Líneas</label>
-        <select id="lineas">
-          <option value="1">1</option><option value="2" selected>2</option>
-          <option value="3">3</option><option value="4">4</option>
-        </select>
+      <div class="paso-pie"><button type="button" data-ir="2">Siguiente: tu cuadro ›</button></div>
+    </section>
+
+    <section class="panel paso" id="paso-2" aria-labelledby="titulo-2" hidden>
+      <h2 id="titulo-2" tabindex="-1">2. Tu cuadro</h2>
+      <label class="check check-grande"><input type="checkbox" id="con-foto" data-comp> Quiero poner una foto junto a la frase</label>
+
+      <div id="caja-foto" class="caja-foto" hidden>
+        <div>
+          <label for="foto">Elige la foto</label>
+          <input type="file" id="foto" accept="image/*">
+          <p class="ayuda">La foto no se sube a ningún sitio: se queda en tu dispositivo.</p>
+          <button type="button" class="sec" id="btn-quitar-foto" hidden style="margin-top:.4rem">Quitar foto</button>
+        </div>
+        <div>
+          <label for="disposicion">Colocación</label>
+          <select id="disposicion" data-comp>
+            <option value="derecha">Foto a la izquierda, texto a la derecha</option>
+            <option value="izquierda">Texto a la izquierda, foto a la derecha</option>
+            <option value="debajo">Foto arriba, texto debajo</option>
+            <option value="encima">Texto arriba, foto debajo</option>
+            <option value="libre">Libre (arrastra foto y texto)</option>
+          </select>
+          <p class="ayuda">También puedes arrastrar la foto o el texto en el dibujo. <span class="solo-teclado">Con el teclado: llega con Tab al dibujo, elige <kbd>F</kbd> (foto) o <kbd>T</kbd> (texto) y muévelo con las flechas.</span></p>
+        </div>
+        <div>
+          <label for="foto-ancho">Ancho de la foto: <output id="foto-ancho-out" for="foto-ancho">15</output> cm</label>
+          <input type="range" id="foto-ancho" data-comp min="4" max="50" step="0.5" value="15">
+        </div>
+        <label class="check"><input type="checkbox" id="bn" data-comp checked> Foto en blanco y negro</label>
+        <label class="check"><input type="checkbox" id="recordar-foto"> Recordar la foto en este navegador para la próxima visita</label>
       </div>
-      <div>
-        <label for="tela">Tela</label>
-        <select id="tela" data-comp>
-          <option value="11">Aida 11</option>
-          <option value="14" selected>Aida 14</option>
-          <option value="16">Aida 16</option>
-          <option value="18">Aida 18</option>
-          <option value="mm">Cuadrícula a medida (mm)</option>
-        </select>
+
+      <details class="plegable">
+        <summary>Márgenes y ajustes finos</summary>
+        <div class="plegable-cuerpo">
+          <div>
+            <label for="margen">Margen alrededor: <output id="margen-out" for="margen">3</output> cm</label>
+            <input type="range" id="margen" data-comp min="0" max="15" step="0.5" value="3">
+            <p class="ayuda">Es el espacio en blanco que queda hasta el marco.</p>
+          </div>
+          <div id="caja-ajustes-foto" class="caja-foto" hidden>
+            <div>
+              <label for="ajuste">Alinear el texto con la foto</label>
+              <select id="ajuste" data-comp>
+                <option value="inicio">Arriba / a la izquierda</option>
+                <option value="centro">Centrado</option>
+                <option value="final" selected>Abajo / a la derecha</option>
+              </select>
+            </div>
+            <div>
+              <label for="hueco">Separación entre foto y texto: <output id="hueco-out" for="hueco">2</output> cm</label>
+              <input type="range" id="hueco" data-comp min="0" max="15" step="0.5" value="2">
+            </div>
+            <div>
+              <label for="borde">Borde blanco de la foto: <output id="borde-out" for="borde">0</output> cm</label>
+              <input type="range" id="borde" data-comp min="0" max="3" step="0.25" value="0">
+            </div>
+            <div id="caja-foto-alto">
+              <label for="foto-alto">Alto de la foto: <output id="foto-alto-out" for="foto-alto">11</output> cm</label>
+              <input type="range" id="foto-alto" data-comp min="4" max="50" step="0.5" value="11">
+              <p class="ayuda">Cuando elijas la foto, el alto se calculará solo para no deformarla.</p>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="plegable" id="det-tela">
+        <summary>Tela, puntada e hilo</summary>
+        <div class="plegable-cuerpo">
+          <p class="ayuda">Si es tu primera vez, deja esto como está: tela aida 14, punto de cruz y 2 hebras es lo más habitual.</p>
+          <div class="fila">
+            <div>
+              <label for="modo">Vas a bordar sobre</label>
+              <select id="modo" data-dibujo>
+                <option value="tela">Tela</option>
+                <option value="papel">Papel o cartulina</option>
+              </select>
+            </div>
+            <div>
+              <label for="tecnica">Puntada</label>
+              <select id="tecnica" data-dibujo>
+                <option value="cruz">Punto de cruz</option>
+                <option value="pespunte">Pespunte (línea)</option>
+              </select>
+            </div>
+          </div>
+          <p class="ayuda">El pespunte es una línea continua. En papel es lo más recomendable, porque necesita la mitad de agujeros.</p>
+          <div>
+            <label for="tela">Tamaño de los cuadros de la tela</label>
+            <select id="tela" data-comp>
+              <option value="11">Aida 11 · cuadros grandes, fácil de ver</option>
+              <option value="14" selected>Aida 14 · la más habitual</option>
+              <option value="16">Aida 16 · cuadros pequeños</option>
+              <option value="18">Aida 18 · cuadros muy pequeños</option>
+              <option value="mm">Cuadrícula a medida (mm)</option>
+            </select>
+            <p class="ayuda">La aida es la tela con agujeritos para punto de cruz. El número indica cuántas cruces caben en 2,5 cm: cuanto más alto, más pequeño sale el bordado.</p>
+          </div>
+          <div id="caja-tela-mm" hidden>
+            <label for="tela-mm">Tamaño de cada cuadro (mm)</label>
+            <input type="number" id="tela-mm" data-comp min="1" max="10" step="0.1" value="2" inputmode="decimal">
+            <p class="ayuda">Para papel o para una cuadrícula que dibujes tú: 2 mm se marca fácil con las rayitas de una regla.</p>
+          </div>
+          <div>
+            <label for="hebras">Hebras de hilo</label>
+            <select id="hebras" data-dibujo>
+              <option value="1">1 hebra (trazo muy fino)</option>
+              <option value="2" selected>2 hebras (lo habitual)</option>
+              <option value="3">3 hebras (trazo grueso)</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
+      <details class="plegable" id="seccion-cabe">
+        <summary>¿Cabe en mi espacio?</summary>
+        <div class="plegable-cuerpo">
+          <p class="ayuda">Dime cuánto sitio tienes para el texto y te digo si se puede bordar así y qué alternativas hay.</p>
+          <div class="fila">
+            <div>
+              <label for="esp-ancho">Ancho (cm)</label>
+              <input type="number" id="esp-ancho" data-comp min="1" max="200" step="0.5" inputmode="decimal" placeholder="Por ejemplo, 10">
+            </div>
+            <div>
+              <label for="esp-alto">Alto (cm, opcional)</label>
+              <input type="number" id="esp-alto" data-comp min="1" max="200" step="0.5" inputmode="decimal">
+            </div>
+          </div>
+          <div id="cabe-resultado" class="cabe-resultado" aria-live="polite"></div>
+        </div>
+      </details>
+
+      <div class="paso-pie">
+        <button type="button" class="sec" data-ir="1">‹ Tu frase</button>
+        <button type="button" data-ir="3">Siguiente: borda ›</button>
       </div>
-    </div>
-    <div id="caja-tela-mm" hidden>
-      <label for="tela-mm">Tamaño de cada cuadro (mm)</label>
-      <input type="number" id="tela-mm" data-comp min="1" max="10" step="0.1" value="2" inputmode="decimal">
-      <p class="ayuda">Para papel o para una cuadrícula que dibujes tú: 2 mm se marca fácil con las rayitas de una regla.</p>
-    </div>
-
-    <div>
-      <label for="tamano">Tamaño de letra: <output id="tamano-out" for="tamano">26</output></label>
-      <input type="range" id="tamano" min="14" max="44" step="1" value="26">
-      <p class="ayuda" id="ayuda-fuente" hidden>Cinzel imita las letras romanas de los azulejos valencianos. Solo tiene mayúsculas (las minúsculas salen como mayúsculas pequeñas) y luce mejor con trazo «Relleno» o «Contorno» y tamaño 30 o más. El azul cobalto típico es el DMC 820 o el 796.</p>
-      <p class="ayuda">El mínimo es 14 para que la letra se siga leyendo. Si quieres que el texto ocupe menos en el cuadro, agranda la foto: abajo verás a qué tamaño imprimirla.</p>
-    </div>
-
-    <fieldset>
-      <legend>Trazo</legend>
-      <div class="opciones">
-        <label><input type="radio" name="trazo" value="fino" checked> Fino (1 puntada)</label>
-        <label><input type="radio" name="trazo" value="relleno"> Relleno</label>
-        <label><input type="radio" name="trazo" value="contorno"> Contorno</label>
-      </div>
-    </fieldset>
-
-    <fieldset>
-      <legend>Alineación de las líneas</legend>
-      <div class="opciones">
-        <label><input type="radio" name="alin" value="izq"> Izquierda</label>
-        <label><input type="radio" name="alin" value="centro" checked> Centro</label>
-        <label><input type="radio" name="alin" value="der"> Derecha</label>
-      </div>
-    </fieldset>
-
-    <div>
-      <label for="color">Color del hilo</label>
-      <input type="color" id="color" value="#c41e3a" data-dibujo>
-      <p class="ayuda" id="dmc-info" aria-live="polite"></p>
-      <button type="button" class="sec" id="btn-dmc" hidden>Usar el tono DMC exacto</button>
-    </div>
-
-    <div>
-      <label for="firma">Firma o segunda frase (opcional)</label>
-      <input type="text" id="firma" placeholder="Por ejemplo: Mireia, 2026" autocomplete="off">
-    </div>
-    <div class="fila">
-      <div>
-        <label for="firma-fuente">Letra de la firma</label>
-        <select id="firma-fuente">
-        <option value="Caveat">Caveat · manuscrita suelta</option>
-        <option value="Kalam">Kalam · manuscrita clara</option>
-        <option value="Dancing Script" selected>Dancing Script · caligráfica</option>
-        <option value="Courier Prime">Courier Prime · máquina de escribir</option>
-        <option value="Cinzel">Cinzel · azulejo valenciano (romana)</option>
-        </select>
-      </div>
-      <div>
-        <label for="firma-alin">Posición</label>
-        <select id="firma-alin">
-          <option value="izq">Debajo, a la izquierda</option>
-          <option value="centro">Debajo, centrada</option>
-          <option value="der" selected>Debajo, a la derecha</option>
-        </select>
-      </div>
-    </div>
-    <div>
-      <label for="firma-tamano">Tamaño de la firma: <output id="firma-tamano-out" for="firma-tamano">18</output></label>
-      <input type="range" id="firma-tamano" min="14" max="40" step="1" value="18">
-    </div>
-
-    <h2>Foto y composición</h2>
-    <div>
-      <label for="foto">Foto</label>
-      <input type="file" id="foto" accept="image/*">
-      <p class="ayuda">La foto se procesa en tu navegador y no se sube a ningún sitio. Solo se guarda en este dispositivo si marcas la casilla de abajo.</p>
-      <button type="button" class="sec" id="btn-quitar-foto" hidden style="margin-top:.4rem">Quitar foto</button>
-    </div>
-
-    <label class="check"><input type="checkbox" id="recordar-foto"> Recordar la foto en este navegador para la próxima visita</label>
-
-    <label class="check"><input type="checkbox" id="bn" data-comp checked> Foto en blanco y negro</label>
-
-    <div>
-      <label for="disposicion">Composición</label>
-      <select id="disposicion" data-comp>
-        <option value="derecha">Foto a la izquierda, texto a la derecha</option>
-        <option value="izquierda">Texto a la izquierda, foto a la derecha</option>
-        <option value="debajo">Foto arriba, texto debajo</option>
-        <option value="encima">Texto arriba, foto debajo</option>
-        <option value="libre">Libre (arrastra foto y texto)</option>
-      </select>
-    </div>
-
-    <div>
-      <label for="ajuste">Colocar el texto respecto a la foto</label>
-      <select id="ajuste" data-comp>
-        <option value="inicio">Arriba / a la izquierda</option>
-        <option value="centro">Centrado</option>
-        <option value="final" selected>Abajo / a la derecha</option>
-      </select>
-    </div>
-
-    <div>
-      <label for="foto-ancho">Ancho de la foto: <output id="foto-ancho-out" for="foto-ancho">15</output> cm</label>
-      <input type="range" id="foto-ancho" data-comp min="4" max="50" step="0.5" value="15">
-    </div>
-
-    <div id="caja-foto-alto">
-      <label for="foto-alto">Alto de la foto: <output id="foto-alto-out" for="foto-alto">11</output> cm</label>
-      <input type="range" id="foto-alto" data-comp min="4" max="50" step="0.5" value="11">
-      <p class="ayuda">Sin foto puedes elegir ancho y alto libremente. Al subir una foto, el alto se calcula solo para respetar su proporción.</p>
-    </div>
-
-    <div>
-      <label for="hueco">Separación foto–texto: <output id="hueco-out" for="hueco">2</output> cm</label>
-      <input type="range" id="hueco" data-comp min="0" max="15" step="0.5" value="2">
-    </div>
-
-    <div>
-      <label for="margen">Margen de tela alrededor: <output id="margen-out" for="margen">3</output> cm</label>
-      <input type="range" id="margen" data-comp min="0" max="15" step="0.5" value="3">
-      <p class="ayuda">Es el espacio en blanco de tela hasta el marco, como en la foto de ejemplo.</p>
-    </div>
-
-    <div>
-      <label for="borde">Borde blanco de la foto: <output id="borde-out" for="borde">0</output> cm</label>
-      <input type="range" id="borde" data-comp min="0" max="3" step="0.25" value="0">
-    </div>
-
-    <h2>Tus datos</h2>
-    <p class="ayuda">Esta herramienta solo guarda en tu navegador la frase, los ajustes, tus diseños guardados, las puntadas que marcas como hechas y, si lo pides, las fotos. Nada sale de tu dispositivo.</p>
-    <button type="button" class="sec" id="btn-borrar-todo">Borrar lo guardado en este navegador</button>
+    </section>
   </form>
 
-  <div class="panel resultado">
-    <p id="info" aria-live="polite">Cargando letras…</p>
-    <div class="acciones">
-      <button type="button" id="btn-imprimir">Imprimir patrón / PDF (A4)</button>
-      <button type="button" id="btn-plantilla">Plantilla para perforar (A4)</button>
-      <button type="button" class="sec" id="btn-png-comp">Descargar composición (PNG)</button>
-      <button type="button" class="sec" id="btn-png-patron">Descargar patrón completo (PNG)</button>
+  <section class="panel paso resultado" id="paso-3" aria-labelledby="titulo-3" hidden>
+    <h2 id="titulo-3" tabindex="-1">3. Borda</h2>
+    <p id="sin-diseno" hidden>Primero escribe una frase en el paso 1 y aquí tendrás el patrón.</p>
+    <div id="con-diseno">
+      <div class="imprimir">
+        <button type="button" id="btn-imprimir" class="grande">Imprimir patrón</button>
+        <p class="ayuda">En hojas A4, con la lista de la compra y las instrucciones. Para guardarlo como PDF, elige «Guardar como PDF» en la ventana de impresión.</p>
+      </div>
+
+      <ul class="medidas" id="medidas-clave"></ul>
+
+      <details class="plegable" id="det-plantilla">
+        <summary>Plantilla para perforar papel</summary>
+        <div class="plegable-cuerpo">
+          <p class="ayuda">Los agujeros a tamaño real, para bordar sobre papel o sobre una foto.</p>
+          <div class="fila3">
+            <div>
+              <label for="pl-contenido">Qué imprimir</label>
+              <select id="pl-contenido">
+                <option value="texto">Solo el texto</option>
+                <option value="completa">Composición completa</option>
+              </select>
+            </div>
+            <div>
+              <label for="pl-orient">Orientación del papel</label>
+              <select id="pl-orient">
+                <option value="auto">Automática</option>
+                <option value="vertical">Vertical</option>
+                <option value="apaisada">Horizontal</option>
+              </select>
+            </div>
+            <div>
+              <label for="pl-escala">Escala de la plantilla (%)</label>
+              <input type="number" id="pl-escala" min="25" max="400" step="1" value="100" inputmode="numeric">
+            </div>
+          </div>
+          <div class="acciones">
+            <button type="button" class="sec" id="pl-ajustar">Que quepa en 1 hoja</button>
+            <button type="button" class="sec" id="pl-real">Volver al 100 %</button>
+          </div>
+          <label class="check"><input type="checkbox" id="pl-lineas" checked> Líneas guía grises entre agujeros</label>
+          <p id="pl-resumen" class="pl-resumen" aria-live="polite"></p>
+          <p class="ayuda">Al imprimir, elige escala 100 % o «Tamaño real», nunca «Ajustar a la página». Cada hoja trae una regla que debe medir 5 cm.</p>
+          <div><button type="button" id="btn-plantilla">Imprimir plantilla</button></div>
+        </div>
+      </details>
+
+      <details class="plegable">
+        <summary>Descargar como imagen</summary>
+        <div class="plegable-cuerpo acciones">
+          <button type="button" class="sec" id="btn-png-comp">Imagen del cuadro (PNG)</button>
+          <button type="button" class="sec" id="btn-png-patron">Imagen del patrón (PNG)</button>
+        </div>
+      </details>
+
+      <details class="plegable">
+        <summary>Todas las medidas</summary>
+        <div class="plegable-cuerpo"><ul class="medidas" id="medidas"></ul></div>
+      </details>
+
+      <section id="seccion-disenos">
+        <h3>Guardar este diseño</h3>
+        <p class="ayuda">Para volver a él otro día. Se queda solo en este navegador.</p>
+        <div class="disenos-nuevo">
+          <label for="diseno-nombre" class="visual-oculto">Nombre del diseño</label>
+          <input type="text" id="diseno-nombre" placeholder="Nombre (por ejemplo: regalo Alicia)" autocomplete="off">
+          <button type="button" class="sec" id="btn-guardar-diseno">Guardar diseño</button>
+        </div>
+        <label class="check" id="caja-diseno-foto" style="margin-top:.4rem"><input type="checkbox" id="diseno-foto" checked> Guardar también la foto (si hay)</label>
+      </section>
+
+      <section>
+        <h3>Cómo bordarlo</h3>
+        <div id="tutorial" class="tutorial"></div>
+      </section>
+
+      <section id="guia" tabindex="-1" aria-labelledby="guia-titulo">
+        <h3 id="guia-titulo">Bordar paso a paso</h3>
+        <p class="ayuda">Te enseño cada puntada en orden. En amarillo, la que toca ahora. Círculo azul: la aguja sube desde detrás; círculo oscuro: la aguja baja.</p>
+        <p id="guia-pos" class="guia-pos" aria-live="polite"></p>
+        <div class="guia-zona">
+          <div class="guia-lienzo"><canvas id="guia-lienzo" role="img" aria-label="Puntada actual ampliada"></canvas></div>
+          <ul id="guia-texto" class="guia-texto" aria-live="polite"></ul>
+        </div>
+        <div class="acciones guia-botones">
+          <button type="button" class="sec" id="guia-ant">‹ Anterior</button>
+          <button type="button" id="guia-sig">Siguiente ›</button>
+          <button type="button" class="sec" id="guia-play">▶ Reproducir</button>
+          <button type="button" class="sec" id="guia-tramo-ant">« Tramo anterior</button>
+          <button type="button" class="sec" id="guia-tramo-sig">Tramo siguiente »</button>
+        </div>
+        <p class="ayuda">Un tramo es un grupo de puntadas que se tocan, como una letra. También puedes avanzar con las flechas ← → del teclado.</p>
+      </section>
+
+      <section>
+        <h3>Patrón</h3>
+        <p class="ayuda">Cada cuadro de color es una cruz (en pespunte, cada línea va de agujero a agujero). Los círculos azules marcan el orden, y las flechas y la línea roja, el centro.</p>
+        <div class="progreso">
+          <p id="progreso-texto" aria-live="polite"></p>
+          <button type="button" class="sec" id="btn-reiniciar-progreso" hidden>Reiniciar progreso</button>
+        </div>
+        <div id="paginas"></div>
+      </section>
+
+      <details class="plegable" id="seccion-preview">
+        <summary>Ver de cerca cómo quedará</summary>
+        <div class="plegable-cuerpo"><div class="lienzo"><canvas id="preview" role="img" aria-label="Vista previa del bordado"></canvas></div></div>
+      </details>
     </div>
-    <fieldset class="opc-plantilla">
-      <legend>Opciones de la plantilla para perforar</legend>
-      <div class="fila3">
-        <div>
-          <label for="pl-contenido">Qué imprimir</label>
-          <select id="pl-contenido">
-            <option value="texto">Solo el texto</option>
-            <option value="completa">Composición completa</option>
-          </select>
-        </div>
-        <div>
-          <label for="pl-orient">Orientación del papel</label>
-          <select id="pl-orient">
-            <option value="auto">Automática</option>
-            <option value="vertical">Vertical</option>
-            <option value="apaisada">Horizontal</option>
-          </select>
-        </div>
-        <div>
-          <label for="pl-escala">Escala de la plantilla (%)</label>
-          <input type="number" id="pl-escala" min="25" max="400" step="1" value="100" inputmode="numeric">
-        </div>
-      </div>
-      <p class="ayuda" style="margin:.4rem 0 0">«Solo el texto» saca únicamente los agujeros, para recortarla y ponerla encima de la foto. «Automática» elige la orientación que gasta menos hojas.</p>
-      <div class="acciones" style="margin-top:.5rem">
-        <button type="button" class="sec" id="pl-ajustar">Que quepa en 1 hoja</button>
-        <button type="button" class="sec" id="pl-real">Volver al 100 %</button>
-      </div>
-      <label class="check" style="margin-top:.5rem"><input type="checkbox" id="pl-lineas" checked> Líneas guía grises entre agujeros</label>
-      <p id="pl-resumen" class="pl-resumen" aria-live="polite"></p>
-      <p class="ayuda">Al imprimir, en el diálogo de la impresora elige escala 100 % o «Tamaño real», nunca «Ajustar a la página». Cada hoja trae una regla que debe medir 5 cm.</p>
-    </fieldset>
+    <div class="paso-pie"><button type="button" class="sec" data-ir="2">‹ Tu cuadro</button></div>
+  </section>
 
-    <section id="seccion-disenos" style="margin-top:1rem">
-      <h2>Mis diseños</h2>
-      <p class="ayuda" style="margin-top:-.3rem">Guarda cada prueba con un nombre para volver a ella sin repetir los ajustes. Se queda solo en este navegador.</p>
-      <div class="disenos-nuevo">
-        <label for="diseno-nombre" class="visual-oculto">Nombre del diseño</label>
-        <input type="text" id="diseno-nombre" placeholder="Nombre (por ejemplo: regalo Alicia, versión azul)" autocomplete="off">
-        <button type="button" id="btn-guardar-diseno">Guardar diseño</button>
-      </div>
-      <label class="check" style="margin-top:.4rem"><input type="checkbox" id="diseno-foto" checked> Guardar también la foto (si hay)</label>
-      <p id="disenos-aviso" class="pl-resumen" aria-live="polite"></p>
-      <p id="disenos-vacio" class="ayuda">Todavía no has guardado ningún diseño.</p>
-      <ul id="disenos-lista" class="disenos-lista"></ul>
-    </section>
+  <p id="disenos-aviso" class="pl-resumen" aria-live="polite"></p>
 
-    <section id="seccion-comp">
-      <h2>Composición</h2>
-      <p class="ayuda no-print" style="margin-top:-.3rem">Arrastra la foto o el texto para moverlos (pasa a "Libre"). Con el teclado: pulsa Tab hasta el cuadro, elige con <kbd>F</kbd> foto o <kbd>T</kbd> texto y muévelo con las flechas.</p>
-      <canvas id="comp" tabindex="0" role="img" aria-label="Composición del cuadro con la foto y el texto bordado"></canvas>
-      <ul class="medidas" id="medidas"></ul>
-    </section>
-
-    <section id="seccion-cabe">
-      <h2>¿Cabe en mi espacio?</h2>
-      <p class="ayuda" style="margin-top:-.3rem">Dime cuánto sitio tienes para el texto y te digo qué cuadrícula necesitas, si se puede bordar así y qué alternativas hay.</p>
-      <div class="fila" style="max-width:26rem">
-        <div>
-          <label for="esp-ancho">Ancho disponible (cm)</label>
-          <input type="number" id="esp-ancho" min="1" max="200" step="0.5" inputmode="decimal" placeholder="Por ejemplo, 10">
-        </div>
-        <div>
-          <label for="esp-alto">Alto (cm, opcional)</label>
-          <input type="number" id="esp-alto" min="1" max="200" step="0.5" inputmode="decimal">
-        </div>
-      </div>
-      <div id="cabe-resultado" class="cabe-resultado" aria-live="polite"></div>
-    </section>
-
-    <section id="seccion-preview">
-      <h2>Vista previa del bordado</h2>
-      <div class="lienzo"><canvas id="preview" role="img" aria-label="Vista previa del bordado"></canvas></div>
-    </section>
-
-    <section>
-      <h2>Cómo bordarlo</h2>
-      <div id="tutorial" class="tutorial"></div>
-    </section>
-
-    <section id="guia" tabindex="-1" aria-labelledby="guia-titulo">
-      <h2 id="guia-titulo">Bordar paso a paso</h2>
-      <p class="ayuda" style="margin-top:-.3rem">Para empezar desde cero: te enseño cada puntada en orden. Los números de los cuadros son el orden; en amarillo, la puntada que toca. Círculos azules: la aguja sube desde detrás; oscuros: la aguja baja.</p>
-      <p id="guia-pos" class="guia-pos" aria-live="polite"></p>
-      <div class="guia-zona">
-        <div class="guia-lienzo"><canvas id="guia-lienzo" role="img" aria-label="Puntada actual ampliada"></canvas></div>
-        <ul id="guia-texto" class="guia-texto" aria-live="polite"></ul>
-      </div>
-      <div class="acciones guia-botones">
-        <button type="button" class="sec" id="guia-tramo-ant">« Tramo anterior</button>
-        <button type="button" class="sec" id="guia-ant">‹ Anterior</button>
-        <button type="button" id="guia-sig">Siguiente ›</button>
-        <button type="button" class="sec" id="guia-tramo-sig">Tramo siguiente »</button>
-        <button type="button" class="sec" id="guia-play">▶ Reproducir</button>
-      </div>
-      <p class="ayuda">También puedes avanzar con las flechas ← → del teclado. «Reproducir» avanza solo y se para al final de cada tramo.</p>
-    </section>
-
-    <section>
-      <h2>Patrón</h2>
-      <p class="ayuda" style="margin-top:-.3rem">En punto de cruz, cada cuadro de color es una cruz; en pespunte, cada línea va de agujero a agujero. Los círculos azules numeran los tramos en el orden sugerido. Líneas gruesas cada 10 cuadros; las flechas y la línea roja marcan el centro.</p>
-      <div class="progreso">
-        <p id="progreso-texto" aria-live="polite"></p>
-        <button type="button" class="sec" id="btn-reiniciar-progreso" hidden>Reiniciar progreso</button>
-      </div>
-      <div id="paginas"></div>
-    </section>
+  <details class="plegable tus-datos">
+    <summary>Tus datos</summary>
+    <div class="plegable-cuerpo">
+      <p class="ayuda">Esta herramienta solo guarda en tu navegador la frase, los ajustes, tus diseños guardados, las puntadas que marcas como hechas y, si lo pides, las fotos. Nada sale de tu dispositivo.</p>
+      <div><button type="button" class="sec" id="btn-borrar-todo">Borrar lo guardado en este navegador</button></div>
+    </div>
+  </details>
   </div>
 </main>
 <footer>
