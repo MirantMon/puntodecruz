@@ -1278,7 +1278,7 @@ cvComp.addEventListener('keydown', ev => {
 });
 
 // ===================== Guardar y recuperar ajustes =====================
-const CAMPOS = ['modo', 'tecnica', 'hebras', 'firma', 'firma-fuente', 'firma-tamano', 'firma-alin', 'frase', 'fuente', 'lineas', 'tela', 'tamano', 'color', 'bn', 'con-foto', 'disposicion', 'ajuste', 'foto-ancho', 'foto-alto', 'hueco', 'margen', 'borde', 'pl-contenido', 'pl-orient', 'pl-escala', 'pl-lineas', 'pl-espejo', 'tela-mm', 'esp-ancho', 'esp-alto'];
+const CAMPOS = ['modo', 'tecnica', 'hebras', 'firma', 'firma-fuente', 'firma-tamano', 'firma-alin', 'frase', 'fuente', 'lineas', 'tela', 'tamano', 'color', 'bn', 'con-foto', 'disposicion', 'ajuste', 'foto-ancho', 'foto-alto', 'hueco', 'margen', 'borde', 'pl-contenido', 'pl-orient', 'pl-escala', 'pl-lineas', 'pl-espejo', 'cq-mm', 'cq-hojas', 'cq-orient', 'tela-mm', 'esp-ancho', 'esp-alto'];
 function leerAjustes() {
   const a = {};
   for (const id of CAMPOS) a[id] = $(id).type === 'checkbox' ? $(id).checked : $(id).value;
@@ -1419,6 +1419,7 @@ function redibujar() {
 // los de texto recalculan el patrón (más lento), con un pequeño retraso mientras se escribe.
 let espera;
 function alCambiar(ev) {
+  if (ev.target.id.startsWith('cq-')) return;     // la cuadrícula en blanco no depende del diseño
   tocado = true;
   if (ev.target.name === 'letra') {
     if (ev.type !== 'change') return;
@@ -1763,6 +1764,52 @@ for (const id of ['pl-contenido', 'pl-orient', 'pl-escala', 'pl-lineas', 'pl-esp
 }
 $('pl-ajustar').addEventListener('click', () => { $('pl-escala').value = escalaUnaHoja(); pintarResumenPlantilla(); });
 $('pl-real').addEventListener('click', () => { $('pl-escala').value = 100; pintarResumenPlantilla(); });
+
+// ===================== Cuadrícula en blanco =====================
+// Hojas A4 llenas de cuadros, para pintar a mano un diseño propio
+const PIE_CUAD = 6;                                             // mm del pie de cada hoja
+function planCuadricula() {
+  const num = (id, min, max, defecto) => {
+    const v = parseFloat($(id).value.replace(',', '.'));
+    return Math.min(max, Math.max(min, Number.isFinite(v) ? v : defecto));
+  };
+  const mm = Math.round(num('cq-mm', 1, 30, 5) * 100) / 100, hojas = Math.round(num('cq-hojas', 1, 50, 1));
+  const orient = $('cq-orient').value;
+  // Solo cuadros enteros: los que caben en la zona imprimible
+  const nx = Math.floor(A4[orient].w / mm + 1e-6), ny = Math.floor((A4[orient].h - PIE_CUAD) / mm + 1e-6);
+  return { mm, hojas, orient, nx, ny };
+}
+function pintarResumenCuadricula() {
+  const { mm, hojas, nx, ny } = planCuadricula();
+  $('cq-resumen').textContent = `${hojas} ${hojas === 1 ? 'hoja' : 'hojas'} A4 con ${nx} × ${ny} cuadros de ${fmtN(mm)} mm${hojas === 1 ? '' : ' en cada una'}.`;
+  $('cq-tela').textContent = `Tamaño real de mi tela (${fmtN(telaActual().mm)} mm)`;
+}
+function imprimirCuadricula() {
+  const { mm, hojas, orient, nx, ny } = planCuadricula();
+  const W = nx * mm, H = ny * mm, g = 0.4;                      // g: margen para que no se corte la línea del borde
+  // Líneas finas en cada cuadro y gruesas cada 10, igual que en el patrón
+  let finas = '', gruesas = '';
+  for (let i = 0; i <= nx; i++) { const s = `M${n1(i * mm)} 0V${n1(H)}`; if (i % 10) finas += s; else gruesas += s; }
+  for (let j = 0; j <= ny; j++) { const s = `M0 ${n1(j * mm)}H${n1(W)}`; if (j % 10) finas += s; else gruesas += s; }
+  const svg = `<svg width="${n1(W + 2 * g)}mm" height="${n1(H + 2 * g)}mm" viewBox="${-g} ${-g} ${n1(W + 2 * g)} ${n1(H + 2 * g)}" fill="none">`
+    + `<path d="${finas}" stroke="#a8a8a8" stroke-width=".15"/><path d="${gruesas}M0 0H${n1(W)}V${n1(H)}H0Z" stroke="#555" stroke-width=".35"/></svg>`;
+  $('impresion').innerHTML = '';
+  fijarPagina(orient);
+  for (let k = 0; k < hojas; k++) {
+    const hoja = el('section', `hoja ${orient}`), caja = el('div', 'cuadricula');
+    caja.innerHTML = svg;
+    hoja.append(caja, el('p', 'cuadricula-pie', `Cuadros de ${fmtN(mm)} mm · línea gruesa cada 10 cuadros (${fmtN(mm * 10)} mm) · imprime al 100 %`));
+    $('impresion').appendChild(hoja);
+  }
+  lanzarImpresion();
+}
+for (const id of ['cq-mm', 'cq-hojas', 'cq-orient']) {
+  $(id).addEventListener('input', pintarResumenCuadricula);
+  $(id).addEventListener('change', () => { pintarResumenCuadricula(); guardarAjustes(); });
+}
+$('cq-tela').addEventListener('click', () => { $('cq-mm').value = Math.round(telaActual().mm * 100) / 100; pintarResumenCuadricula(); guardarAjustes(); });
+$('det-cuadricula').addEventListener('toggle', pintarResumenCuadricula);   // la tela puede haber cambiado
+$('btn-cuadricula').addEventListener('click', imprimirCuadricula);
 
 $('btn-imprimir').addEventListener('click', imprimirPatron);
 $('btn-plantilla').addEventListener('click', imprimirPlantilla);
