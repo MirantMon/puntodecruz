@@ -567,13 +567,15 @@ function listaCompra(d, e, o, m) {
     const lado = Math.max(e.tw, e.th) + 4;
     const bast = BASTIDORES.find(b => b >= lado);
     const tw = Math.max(e.W + 10, (bast || 0) + 6), th = Math.max(e.H + 10, (bast || 0) + 6);
-    items.push(`Tela aida ${o.tela} (o lino de ${o.tela * 2} hilos bordando sobre 2): un trozo de ${Math.ceil(tw)} × ${Math.ceil(th)} cm.`);
+    items.push(o.telaAida
+      ? `Tela aida ${o.telaAida} (o lino de ${o.telaAida * 2} hilos bordando sobre 2): un trozo de ${Math.ceil(tw)} × ${Math.ceil(th)} cm.`
+      : `Tela de bordar de ${Math.ceil(tw)} × ${Math.ceil(th)} cm. Con una ${o.telaNombre} tendrás que marcar tú los agujeros (o usa la plantilla); la aida más parecida es la ${AIDAS.reduce((m, a) => Math.abs(25.4 / a - o.telaMm) < Math.abs(25.4 / m - o.telaMm) ? a : m)}.`);
     items.push(bast ? `Bastidor de ${bast} cm de diámetro (cubre todo el texto sin moverlo).`
                     : 'Bastidor de 20–25 cm que irás moviendo por zonas, o un bastidor de barras.');
   }
   items.push(`Hilo: ${hilo} · ${m.madejas} madeja${m.madejas > 1 ? 's' : ''} (gastarás aprox. el ${Math.max(1, Math.round(m.fraccion * 100))} % de ${m.madejas > 1 ? 'ellas' : 'una'}).`);
   items.push(papel ? 'Aguja de tapicería nº 24, punzón o aguja gruesa para perforar, un corcho o plancha de goma EVA y cinta de carrocero.'
-                   : `Aguja de tapicería (punta roma) nº ${AGUJA[o.tela] || 24}.`);
+                   : `Aguja de tapicería (punta roma) nº ${AGUJA[o.telaAida] || 24}.`);
   items.push(`Foto impresa a ${fmt(e.fw)} × ${fmt(e.fh)} cm${o.borde > 0 ? ` (con borde: ${fmt(e.pw)} × ${fmt(e.ph)} cm)` : ''}.`);
   const mc = marcoCercano(e.W, e.H);
   items.push(mc ? `Marco estándar: ${nombreMarco(mc)}` + (mc.w - e.W > 0.5 || mc.h - e.H > 0.5
@@ -864,7 +866,7 @@ function dibujarGuia() {
   }
 
   // Textos y botones
-  const m = metricas(d, escena ? escena.cmPunto : 2.54 / +$('tela').value);
+  const m = metricas(d, escena ? escena.cmPunto : 2.54 / telaActual().count);
   $('guia-pos').textContent = `Tramo ${guia.tramo + 1} de ${orden.length} · ${pes ? 'puntada' : 'cruz'} ${guia.paso + 1} de ${pasos.length}`;
   const ul = $('guia-texto'); ul.innerHTML = '';
   for (const tx of textoPaso(d, guia.tramo, guia.paso, m)) ul.appendChild(el('li', null, tx));
@@ -996,7 +998,10 @@ let seleccion = 'texto';
 
 function opcionesComp() {
   return {
-    tela: +$('tela').value,
+    tela: telaActual().count,
+    telaNombre: telaActual().nombre,
+    telaAida: telaActual().aida,
+    telaMm: telaActual().mm,
     bn: $('bn').checked,
     disp: $('disposicion').value,
     ajuste: $('ajuste').value,
@@ -1100,6 +1105,7 @@ function pintarTutorial() {
 function dibujarComposicion() {
   const o = opcionesComp();
   $('caja-foto-alto').hidden = !!foto.img;
+  $('caja-tela-mm').hidden = $('tela').value !== 'mm';
   for (const id of ['foto-ancho', 'foto-alto', 'hueco', 'margen', 'borde'])
     $(id + '-out').textContent = String(+$(id).value).replace('.', ',');
   $('ajuste').disabled = o.disp === 'libre';
@@ -1117,7 +1123,7 @@ function dibujarComposicion() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   pintarEscena(ctx, e, d, o, ppcm, document.activeElement === cv || arrastre);
   pintarMedidas(e, o, d);
-  clearTimeout(esperaTutorial); esperaTutorial = setTimeout(() => { pintarTutorial(); pintarResumenPlantilla(); }, 200);
+  clearTimeout(esperaTutorial); esperaTutorial = setTimeout(() => { pintarTutorial(); pintarResumenPlantilla(); evaluarEspacio(); }, 200);
   if (tocado) guardarAjustes();   // solo se guarda cuando la usuaria cambia algo
 }
 
@@ -1134,7 +1140,7 @@ function pintarMedidas(e, o, d) {
     items.push(['Tiempo estimado', `${fmtHoras(m.horas[0])} – ${fmtHoras(m.horas[1])}`,
       (papel ? 'incluye perforar; ' : '') + 'de bordar con soltura a ir empezando']);
     items.push(['Texto bordado', `${fmt(e.tw)} × ${fmt(e.th)} cm`,
-      `${d.w - 2 * MARGEN} × ${d.h - 2 * MARGEN} cuadros a ${fmt(10 / (o.tela / 2.54) / 10 * 10)} mm (aida ${o.tela})`]);
+      `${d.w - 2 * MARGEN} × ${d.h - 2 * MARGEN} cuadros de ${fmtN(Math.round(o.telaMm * 100) / 100)} mm (${o.telaNombre})`]);
   }
   items.push(['Imprime la foto a', `${fmt(e.fw)} × ${fmt(e.fh)} cm`,
     o.borde > 0 ? `con borde blanco: papel de ${fmt(e.pw)} × ${fmt(e.ph)} cm` :
@@ -1211,7 +1217,7 @@ cvComp.addEventListener('keydown', ev => {
 });
 
 // ===================== Guardar y recuperar ajustes =====================
-const CAMPOS = ['modo', 'tecnica', 'hebras', 'firma', 'firma-fuente', 'firma-tamano', 'firma-alin', 'frase', 'fuente', 'lineas', 'tela', 'tamano', 'color', 'bn', 'disposicion', 'ajuste', 'foto-ancho', 'foto-alto', 'hueco', 'margen', 'borde', 'pl-contenido', 'pl-orient', 'pl-escala', 'pl-lineas'];
+const CAMPOS = ['modo', 'tecnica', 'hebras', 'firma', 'firma-fuente', 'firma-tamano', 'firma-alin', 'frase', 'fuente', 'lineas', 'tela', 'tamano', 'color', 'bn', 'disposicion', 'ajuste', 'foto-ancho', 'foto-alto', 'hueco', 'margen', 'borde', 'pl-contenido', 'pl-orient', 'pl-escala', 'pl-lineas', 'tela-mm', 'esp-ancho', 'esp-alto'];
 function leerAjustes() {
   const a = {};
   for (const id of CAMPOS) a[id] = $(id).type === 'checkbox' ? $(id).checked : $(id).value;
@@ -1250,7 +1256,7 @@ function leerOpciones() {
     trazo: document.querySelector('input[name=trazo]:checked').value,
     alin: document.querySelector('input[name=alin]:checked').value,
     color: $('color').value,
-    tela: +$('tela').value
+    tela: telaActual().count
   };
 }
 
@@ -1282,7 +1288,7 @@ async function generar() {
     ultimo = null; pintarDmc(); dibujarComposicion(); return;
   }
   d.analisis = analizar(d);
-  ultimo = { d, o };
+  ultimo = { d, o, lineas, firma: firma ? { texto: firma, fuente: $('firma-fuente').value, tam: +$('firma-tamano').value, alin: $('firma-alin').value } : null };
   guia.tramo = 0; guia.paso = 0;
   cargarProgreso(d);
   $('info').textContent = `Diseño de ${d.w - 2 * MARGEN} × ${d.h - 2 * MARGEN} cuadros` +
@@ -1447,7 +1453,7 @@ function imprimirPatron() {
   };
   fila('Frase', (ultimo.o.texto || '').replace(/\s*\n\s*/g, ' / '));
   fila('Letra', `${ultimo.o.fuente} · tamaño ${ultimo.o.tam} · trazo ${ultimo.o.trazo}`);
-  fila('Tela', `Aida ${o.tela} (${(o.tela / 2.54).toFixed(1).replace('.', ',')} puntadas por cm)`);
+  fila('Tela', `${o.telaNombre.charAt(0).toUpperCase() + o.telaNombre.slice(1)} (${(o.tela / 2.54).toFixed(1).replace('.', ',')} puntadas por cm)`);
   const m = metricas(d, e.cmPunto), dmc = dmcCercano(color);
   fila('Técnica', `${tecnica() === 'pespunte' ? 'Pespunte' : 'Punto de cruz'} sobre ${modo() === 'papel' ? 'papel' : 'tela'} · ${m.hebras} hebra${m.hebras > 1 ? 's' : ''}`);
   fila('Hilo', `${dmc ? `DMC ${dmc.codigo} (${dmc.nombre})` : color.toUpperCase()} · ${m.madejas} madeja${m.madejas > 1 ? 's' : ''} · unos ${fmt(m.totalCm / 100)} m de hebra`, true);
@@ -1639,6 +1645,168 @@ $('btn-reiniciar-progreso').addEventListener('click', () => {
   progreso.hechas.clear(); guardarProgreso();
   if (ultimo) { dibujarPaginas(ultimo.d, $('color').value); pintarProgreso(ultimo.d); }
 });
+
+// ===================== Tela o cuadrícula =====================
+// La tela puede ser una aida estándar o una cuadrícula a medida en milímetros
+// (para papel perforado a mano o una cuadrícula dibujada por ti).
+const AIDAS = [11, 14, 16, 18];
+const fmtN = n => String(Math.round(n * 100) / 100).replace('.', ',');
+function telaActual() {
+  if ($('tela').value === 'mm') {
+    const mm = Math.min(10, Math.max(1, +$('tela-mm').value || 2));
+    return { count: 25.4 / mm, mm, nombre: `cuadrícula de ${fmtN(mm)} mm`, aida: null };
+  }
+  const c = +$('tela').value;
+  return { count: c, mm: 25.4 / c, nombre: `aida ${c}`, aida: c };
+}
+
+// ===================== ¿Cabe en mi espacio? =====================
+// Con el espacio disponible calcula el tamaño de cuadro necesario y lo compara con lo
+// que se puede bordar con comodidad en tela o en papel.
+const LIMITES = {
+  tela:  { comodo: 25.4 / 14, posible: 25.4 / 18, extremo: 25.4 / 20 },   // aida 14 · aida 18 · lino 40 sobre 2
+  papel: { comodo: 2.3, posible: 2.0, extremo: 1.8 }                       // más junto, el papel se rasga
+};
+
+function evaluarEspacio() {
+  const cont = $('cabe-resultado');
+  cont.innerHTML = '';
+  const ancho = +$('esp-ancho').value, alto = +$('esp-alto').value;
+  if (!ultimo || !(ancho > 0)) {
+    cont.appendChild(el('p', 'ayuda', 'Escribe el ancho del hueco donde quieres bordar el texto (y el alto, si también está limitado).'));
+    return;
+  }
+  const d = ultimo.d, wc = d.w - 2 * MARGEN, hc = d.h - 2 * MARGEN;
+  let p = ancho * 10 / wc;                                   // mm por cuadro que harían falta
+  if (alto > 0) p = Math.min(p, alto * 10 / hc);
+  const papel = modo() === 'papel', L = LIMITES[papel ? 'papel' : 'tela'];
+  const t = telaActual();
+
+  const cab = el('p', 'cabe-titular');
+  cab.append('Tu texto tiene ', el('strong', null, `${wc} × ${hc} cuadros`),
+    `. Para que quepa en ${fmtN(ancho)}${alto > 0 ? ` × ${fmtN(alto)}` : ''} cm, cada cuadro debe medir `,
+    el('strong', null, `${fmtN(Math.floor(p * 100) / 100)} mm`), ` (unas ${fmtN(Math.round(25.4 / p * 10) / 10)} puntadas por pulgada).`);
+  cont.appendChild(cab);
+
+  // Veredicto
+  let nivel, texto;
+  if (p >= L.comodo) { nivel = 'ok'; texto = papel ? 'Cabe sin problema: los agujeros quedan lo bastante separados para que el papel aguante.' : 'Cabe sin problema con una aida normal.'; }
+  else if (p >= L.posible) { nivel = 'justo'; texto = papel ? 'Cabe, pero justo: usa cartulina gruesa (300 g) y perfora con aguja fina, sin forzar.' : 'Cabe, pero con tela fina (aida 16–18): los agujeros cuestan de ver, mejor con buena luz o lupa.'; }
+  else if (p >= L.extremo) { nivel = 'muy'; texto = papel ? 'Muy justo: con agujeros tan juntos el papel se rasga con facilidad. Mira las alternativas de abajo.' : 'Muy fino: necesitarías lino de 40 hilos bordando sobre 2, o una sola hebra. Posible, pero no para empezar.'; }
+  else { nivel = 'no'; texto = 'No cabe de forma razonable en cuadrícula. Mira las alternativas de abajo.'; }
+  cont.appendChild(el('p', `cabe-veredicto ${nivel}`, texto));
+
+  const acc = el('div', 'acciones');
+  const boton = (txt, fn, sec = true) => { const b = el('button', sec ? 'sec' : null, txt); b.type = 'button'; b.addEventListener('click', fn); acc.appendChild(b); };
+  // Aida estándar más gruesa que quepa
+  const aida = AIDAS.find(a => 25.4 / a <= p + 1e-6);
+  if (aida && !papel && t.aida !== aida) boton(`Usar aida ${aida}`, () => { $('tela').value = String(aida); tocado = true; dibujarComposicion(); evaluarEspacio(); }, false);
+  // Cuadrícula exacta (redondeada hacia abajo a décimas para no pasarse)
+  const exacto = Math.floor(p * 10) / 10;
+  if (nivel !== 'no' && exacto >= 1 && (papel || nivel !== 'ok' || !aida)) boton(`Usar cuadrícula exacta de ${fmtN(exacto)} mm`, () => {
+    $('tela').value = 'mm'; $('tela-mm').value = exacto; tocado = true; dibujarComposicion(); evaluarEspacio();
+  }, !(papel && nivel !== 'no'));
+  if (acc.children.length) cont.appendChild(acc);
+
+  // Alternativas cuando no cabe bien
+  if (nivel !== 'ok') {
+    cont.appendChild(el('h3', null, 'Otras formas de que quepa'));
+    const ul = el('ul', 'cabe-alt');
+    const alt = (titulo, desc, btnTxt, fn) => {
+      const li = el('li');
+      li.append(el('strong', null, titulo + '. '), desc);
+      if (btnTxt) { const b = el('button', 'enlace', btnTxt); b.type = 'button'; b.addEventListener('click', fn); li.append(' ', b); }
+      ul.appendChild(li);
+    };
+    const tam = +$('tamano').value, f = L.comodo / p;
+    const nuevoTam = Math.floor(tam / f);
+    if (nuevoTam >= 14 && nuevoTam < tam) {
+      alt('Letra más pequeña', `Con tamaño ${nuevoTam} cabría con cuadros de ${fmtN(L.comodo)} mm o más.`, `Bajar a ${nuevoTam}`, () => {
+        $('tamano').value = nuevoTam; tocado = true; generar().then(evaluarEspacio);
+      });
+    } else if (tam > 14) {
+      alt('Letra más pequeña', 'Aun con la letra al mínimo legible (14) no llega, pero ayuda.', 'Bajar a 14', () => {
+        $('tamano').value = 14; tocado = true; generar().then(evaluarEspacio);
+      });
+    }
+    const n = +$('lineas').value, palabras = ($('frase').value.trim().match(/\S+/g) || []).length;
+    if (!$('frase').value.includes('\n') && n < 4 && palabras > n) {
+      alt('Más líneas', 'Repartir la frase en más líneas la hace más estrecha (y más alta).', `Probar en ${n + 1} líneas`, () => {
+        $('lineas').value = String(n + 1); tocado = true; generar().then(evaluarEspacio);
+      });
+    }
+    if (tecnica() === 'cruz') {
+      alt('Pespunte en vez de cruz', 'Una línea de agujero a agujero, como la letra de tu foto de ejemplo. Necesita la mitad de agujeros, así que en papel aguanta cuadros más pequeños.', 'Cambiar a pespunte', () => {
+        $('tecnica').value = 'pespunte'; tocado = true; redibujar(); evaluarEspacio();
+      });
+    }
+    alt('Bordado libre, sin cuadrícula', `Es como en la foto de ejemplo: se dibuja la frase a mano o se calca a ${fmtN(ancho)} cm de ancho y se borda siguiendo la letra con punto atrás, con puntadas de 2–3 mm. No depende de ninguna cuadrícula, así que cabe en cualquier tamaño en el que la letra se lea (unos 8 mm de alto o más para las minúsculas).`,
+      'Imprimir plantilla de trazo libre', () => imprimirTrazoLibre(ancho, alto));
+    cont.appendChild(ul);
+  } else {
+    const p2 = el('p', 'ayuda');
+    const b = el('button', 'enlace', 'plantilla de trazo libre'); b.type = 'button';
+    b.addEventListener('click', () => imprimirTrazoLibre(ancho, alto));
+    p2.append('¿Prefieres bordarlo a mano alzada, sin cuadrícula? Imprime la ', b, ' a ese tamaño.');
+    cont.appendChild(p2);
+  }
+}
+for (const id of ['esp-ancho', 'esp-alto']) $(id).addEventListener('input', evaluarEspacio);
+
+// ---------- Plantilla de trazo libre: la frase a tamaño real, para calcar y bordar siguiendo la letra ----------
+function imprimirTrazoLibre(anchoCm, altoCm) {
+  if (!ultimo) return;
+  const { lineas, o, firma } = ultimo;
+  const mide = (txt, fuente) => { ctxT.font = `100px "${fuente}"`; return ctxT.measureText(txt).width / 100; };
+  // Medidas en "unidades de tamaño de letra" para calcular la escala que llena el ancho
+  const relF = firma ? firma.tam / o.tam : 0;
+  const anchos = lineas.map(l => mide(l, o.fuente));
+  const anchoFirma = firma ? mide(firma.texto, firma.fuente) * relF : 0;
+  const anchoU = Math.max(...anchos, anchoFirma);
+  const altoU = lineas.length * 1.25 + (firma ? relF * 1.35 : 0);
+  let F = anchoCm * 10 / anchoU;                                   // tamaño de letra en mm
+  if (altoCm > 0) F = Math.min(F, altoCm * 10 / altoU);
+  const W = anchoU * F, H = altoU * F + F * 0.35;
+  // Orientación y límite de la hoja
+  const orient = W > A4.vertical.w ? 'apaisada' : 'vertical';
+  const aw = A4[orient].w, ah = A4[orient].h - CAB - 22;
+  const k = Math.min(1, aw / W, ah / H);
+  const color = '#d9d9d9', borde = '#6f6f6f';
+  const xPara = (w, alin) => alin === 'izq' ? 0 : alin === 'der' ? W - w : (W - w) / 2;
+  const peso = f => f === 'Cinzel' ? ' font-weight="600"' : '';
+  let svg = '';
+  lineas.forEach((l, i) => {
+    const y = F * (1 + i * 1.25);
+    svg += `<text x="${n1(xPara(anchos[i] * F, o.alin))}" y="${n1(y)}" font-family="${o.fuente}"${peso(o.fuente)} font-size="${n1(F)}" fill="${color}" stroke="${borde}" stroke-width=".18"></text>`;
+  });
+  if (firma) {
+    const Ff = F * relF, y = F * (lineas.length * 1.25) + Ff * 1.1;
+    svg += `<text x="${n1(xPara(anchoFirma * F, firma.alin))}" y="${n1(y)}" font-family="${firma.fuente}"${peso(firma.fuente)} font-size="${n1(Ff)}" fill="${color}" stroke="${borde}" stroke-width=".18"></text>`;
+  }
+  const imp = $('impresion');
+  imp.innerHTML = '';
+  fijarPagina(orient);
+  const hoja = nuevaHoja(orient, 'Plantilla de trazo libre', `${fmtN(Math.round(W * k) / 10)} × ${fmtN(Math.round(H * k) / 10)} cm · imprime al 100 %`);
+  let marcas = '';
+  for (let i = 0; i <= 50; i += 10) marcas += `<line x1="${i}" y1="0" x2="${i}" y2="3" stroke="#000" stroke-width=".3"/>`;
+  const rg = el('div', 'regla');
+  rg.innerHTML = `<svg width="52mm" height="7mm" viewBox="-1 0 52 7"><line x1="0" y1="3" x2="50" y2="3" stroke="#000" stroke-width=".4"/>${marcas}<text x="25" y="6.6" font-size="2.8" text-anchor="middle" font-family="sans-serif">debe medir 5 cm (imprime al 100 %)</text></svg>`;
+  hoja.querySelector('.hoja-cab').appendChild(rg);
+  const cuerpo = el('div', 'plantilla');
+  cuerpo.innerHTML = `<svg width="${n1(W * k)}mm" height="${n1(H * k)}mm" viewBox="0 0 ${n1(W)} ${n1(H)}">${svg}</svg>`;
+  // El texto se pone con textContent: la frase es de la usuaria y no debe interpretarse como código
+  const textos = cuerpo.querySelectorAll('text');
+  lineas.forEach((l, i) => { textos[i].textContent = l; });
+  if (firma) textos[lineas.length].textContent = firma.texto;
+  hoja.appendChild(cuerpo);
+  const nota = el('p', 'nota-trazo');
+  nota.textContent = (k < 1 ? `Aviso: a ${fmtN(anchoCm)} cm no cabe en un A4, así que se ha reducido al ${Math.round(k * 100)} %. ` : '')
+    + 'Cómo usarla: calca la frase sobre la tela (al trasluz de una ventana, con rotulador borrable) o pon la hoja encima del papel o la foto. '
+    + 'Borda con punto atrás siguiendo el centro de cada trazo, con puntadas de 2–3 mm; en las curvas, más cortas. '
+    + 'En papel, perfora primero cada 2–3 mm a lo largo del trazo.';
+  hoja.appendChild(nota);
+  lanzarImpresion();
+}
 
 // ===================== Mis diseños =====================
 // Cada diseño guarda los ajustes, las posiciones de la composición y una miniatura en
