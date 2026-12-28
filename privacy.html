@@ -8,31 +8,43 @@
 <meta name="robots" content="index,follow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f6f1e7'/%3E%3Cpath d='M8 8l16 16M24 8L8 24' stroke='%23b3172f' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23fff3ee'/%3E%3Cpath d='M8 8l16 16M24 8L8 24' stroke='%23ff8152' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
-  :root { --fondo: #f6f1e7; --texto: #2b2420; --suave: #6b5f57; --rojo: #b3172f; --rojo-osc: #8a1023; --borde: #e2d8c8; }
+  @font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap;
+    src: url(fonts/inter-latin-ext-wght-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+  @font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap;
+    src: url(fonts/inter-latin-wght-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  /* Mismos colores que recursosvidafacil.com. Sobre el coral, el texto va oscuro para que se lea bien;
+     el coral oscuro es para textos y enlaces sobre blanco. */
+  :root {
+    --fondo: #fcfcfd; --panel: #fff; --tenue: #f1f5f9; --texto: #030812; --suave: #5b6b82;
+    --borde: #e2e8f0; --borde-control: #8391a7; --coral: #ff8152; --coral-vivo: #ff6d38; --coral-osc: #b93c0c; --coral-claro: #fff3ee;
+    --radio: .5rem;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--fondo); color: var(--texto); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header, main, footer { max-width: 760px; margin: 0 auto; padding: 0 1rem; }
-  header { padding-top: 1.25rem; }
-  a { color: var(--rojo-osc); text-decoration: underline; }
+  ::selection { background: var(--coral); color: var(--texto); }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 17px/1.65 Inter, system-ui, sans-serif; }
+  .barra { border-bottom: 1px solid var(--borde); }
+  .barra a { display: flex; align-items: center; max-width: 760px; min-height: 3rem; margin: 0 auto; padding: .5rem 1rem; font-weight: 600; font-size: .95rem; }
+  main, footer { max-width: 760px; margin: 0 auto; padding: 0 1rem; }
+  a { color: var(--coral-osc); text-decoration: underline; text-underline-offset: .2em; }
   a:hover { text-decoration-thickness: 2px; }
-  :focus-visible { outline: 3px solid #e7a33e; outline-offset: 2px; }
-  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; font-size: clamp(1.7rem, 5vw, 2.3rem); line-height: 1.1; margin: 1.25rem 0 1rem; }
-  h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; font-size: 1.25rem; margin: 2rem 0 .5rem; }
+  :focus-visible { outline: 2px solid var(--coral-osc); outline-offset: 2px; }
+  h1 { font-weight: 700; font-size: 2.1rem; letter-spacing: -.035em; line-height: 1.1; margin: 2rem 0 1rem; text-wrap: balance; }
+  h2 { font-weight: 700; font-size: 1.25rem; letter-spacing: -.02em; line-height: 1.3; margin: 2.25rem 0 .5rem; }
   ul { padding-left: 1.25rem; }
-  li { margin: .25rem 0; }
+  li { margin: .3rem 0; }
   table { width: 100%; border-collapse: collapse; font-size: .95rem; margin: .75rem 0; }
-  th, td { text-align: left; vertical-align: top; padding: .5rem; border-bottom: 1px solid var(--borde); }
-  th { background: #efe7d8; }
+  th, td { text-align: left; vertical-align: top; padding: .6rem .5rem; border-bottom: 1px solid var(--borde); }
+  th { background: var(--tenue); }
   .tabla { overflow-x: auto; }
   .fecha { color: var(--suave); margin-top: 2.5rem; font-size: .95rem; }
-  footer { text-align: center; color: var(--suave); font-size: .85rem; padding-top: 1.5rem; padding-bottom: 2rem; border-top: 1px solid var(--borde); margin-top: 2rem; }
+  footer { text-align: center; color: var(--suave); font-size: .85rem; padding-top: 1.5rem; padding-bottom: 2rem; border-top: 1px solid var(--borde); margin-top: 2.5rem; }
   footer p { margin: .35rem 0; }
 </style>
 </head>
 <body>
-<header><a href="./">← Volver al generador</a></header>
+<header class="barra"><a href="./">← Volver al generador</a></header>
 <main>
 <h1>Política de privacidad</h1>
 <h2>1. Responsable del tratamiento</h2>

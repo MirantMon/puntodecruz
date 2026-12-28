@@ -576,7 +576,7 @@ function listaCompra(d, e, o, m) {
   items.push(`Hilo: ${hilo} · ${m.madejas} madeja${m.madejas > 1 ? 's' : ''} (gastarás aprox. el ${Math.max(1, Math.round(m.fraccion * 100))} % de ${m.madejas > 1 ? 'ellas' : 'una'}).`);
   items.push(papel ? 'Aguja de tapicería nº 24, punzón o aguja gruesa para perforar, un corcho o plancha de goma EVA y cinta de carrocero.'
                    : `Aguja de tapicería (punta roma) nº ${AGUJA[o.telaAida] || 24}.`);
-  items.push(`Foto impresa a ${fmt(e.fw)} × ${fmt(e.fh)} cm${o.borde > 0 ? ` (con borde: ${fmt(e.pw)} × ${fmt(e.ph)} cm)` : ''}.`);
+  if (o.conFoto) items.push(`Foto impresa a ${fmt(e.fw)} × ${fmt(e.fh)} cm${o.borde > 0 ? ` (con borde: ${fmt(e.pw)} × ${fmt(e.ph)} cm)` : ''}.`);
   const mc = marcoCercano(e.W, e.H);
   items.push(mc ? `Marco estándar: ${nombreMarco(mc)}` + (mc.w - e.W > 0.5 || mc.h - e.H > 0.5
       ? ` (sobran ${fmt(mc.w - e.W)} cm de ancho y ${fmt(mc.h - e.H)} de alto: puedes subir el margen para llenarlo).` : '.')
@@ -589,7 +589,7 @@ function pasosTutorial(d, e, o, m) {
   const cx = e.T.x + e.tw / 2, cy = e.T.y + e.th / 2;
   const P = [];
   if (papel) {
-    P.push(['Prepara el papel', 'Imprime la «Plantilla para perforar» al 100 % y comprueba que su regla mide 5 cm. Pégala con cinta de carrocero sobre la cartulina, alineando los bordes (o el hueco de la foto).']);
+    P.push(['Prepara el papel', `Imprime la «Plantilla para perforar» al 100 % y comprueba que su regla mide 5 cm. Pégala con cinta de carrocero sobre la cartulina, alineando los bordes${o.conFoto ? ' (o el hueco de la foto)' : ''}.`]);
     P.push(['Perfora', 'Apoya la cartulina sobre el corcho o la goma EVA y pincha cada punto con el punzón, bien recto. Quita la plantilla y mira el papel a contraluz para comprobar que no falta ningún agujero.']);
   } else {
     P.push(['Prepara la tela', `Marca el centro del texto: está a ${fmt(cx)} cm del borde izquierdo y ${fmt(cy)} cm del superior de la tela visible (suma los centímetros de reserva que dejes para el bastidor). Dobla la tela o hilvana una cruz suave en ese punto y monta el bastidor con la tela tensa como un tambor.`]);
@@ -617,20 +617,30 @@ function pasosTutorial(d, e, o, m) {
 }
 
 // Rellena un contenedor con el tutorial completo (se usa en pantalla y en el PDF)
+// En pantalla, los pasos y los tramos van plegados; en el PDF, todo seguido
 function construirTutorial(cont, d, e, o, m, compacto) {
+  const abiertos = [...cont.querySelectorAll('details[open]')].map(x => x.dataset.bloque);
+  const bloque = (id, titulo) => {
+    if (compacto) { cont.appendChild(el('h3', null, titulo)); return cont; }
+    const det = el('details', 'plegable'), dentro = el('div', 'plegable-cuerpo');
+    det.dataset.bloque = id; det.open = abiertos.includes(id);
+    det.append(el('summary', null, titulo), dentro);
+    cont.appendChild(det);
+    return dentro;
+  };
   cont.innerHTML = '';
-  cont.appendChild(el('h3', null, 'Lista de la compra'));
+  cont.appendChild(el(compacto ? 'h3' : 'h4', null, 'Lista de la compra'));
   const ul = el('ul');
   for (const t of listaCompra(d, e, o, m)) ul.appendChild(el('li', null, t));
   cont.appendChild(ul);
-  cont.appendChild(el('h3', null, 'Paso a paso'));
+  const cPasos = bloque('pasos', compacto ? 'Paso a paso' : 'Instrucciones de principio a fin');
   const ol = el('ol', 'pasos');
   for (const [t, txt] of pasosTutorial(d, e, o, m)) {
     const li = el('li'); li.append(el('strong', null, t + '. '), txt); ol.appendChild(li);
   }
-  cont.appendChild(ol);
-  cont.appendChild(el('h3', null, `Orden de los tramos (${m.pasos.length})`));
-  cont.appendChild(el('p', 'ayuda', 'Cada tramo es un grupo de puntadas que se tocan (una letra, o el punto de la i). Su número está en el círculo azul del patrón.'));
+  cPasos.appendChild(ol);
+  const cTramos = bloque('tramos', `Orden de los tramos (${m.pasos.length})`);
+  cTramos.appendChild(el('p', 'ayuda', 'Cada tramo es un grupo de puntadas que se tocan (una letra, o el punto de la i). Su número está en el círculo azul del patrón.'));
   const tl = el('ol', 'tramos');
   for (const p of m.pasos) {
     const li = el('li');
@@ -646,7 +656,7 @@ function construirTutorial(cont, d, e, o, m, compacto) {
     }
     tl.appendChild(li);
   }
-  cont.appendChild(tl);
+  cTramos.appendChild(tl);
   if (compacto) cont.classList.add('compacto');
 }
 
@@ -769,7 +779,7 @@ function textoPaso(d, k, p, m) {
   if (p === 0) {
     if (k === 0 || info.corta) {
       partes.push(papel ? 'Hilo nuevo: deja 2 cm de cola por detrás y pégala con cinta.'
-        : m.hebras === 2 ? 'Hilo nuevo con el método del lazo (mira el paso a paso de arriba).'
+        : m.hebras === 2 ? 'Hilo nuevo con el método del lazo (lo explico en «Instrucciones de principio a fin», más arriba).'
         : 'Hilo nuevo: deja 3 cm de cola por detrás y sujétala con las primeras puntadas.');
     } else {
       partes.push(`Vienes del tramo ${k}: pasa el hilo por detrás (${fmt(info.cm)} cm) hasta aquí, sin cortar.`);
@@ -1002,6 +1012,7 @@ function opcionesComp() {
     telaNombre: telaActual().nombre,
     telaAida: telaActual().aida,
     telaMm: telaActual().mm,
+    conFoto: $('con-foto').checked,
     bn: $('bn').checked,
     disp: $('disposicion').value,
     ajuste: $('ajuste').value,
@@ -1018,6 +1029,11 @@ function calcularEscena(d, o) {
   // Medida del texto sin los cuadros de margen del patrón
   const tw = d ? (d.w - 2 * MARGEN) * cmPunto : 0;
   const th = d ? (d.h - 2 * MARGEN) * cmPunto : 0;
+  if (!o.conFoto) {
+    // Solo la frase: el texto ocupa todo el cuadro, con su margen alrededor
+    const T = { x: o.margen, y: o.margen };
+    return { cmPunto, tw, th, fw: 0, fh: 0, pw: 0, ph: 0, F: { ...T }, T, W: Math.max(1, tw + 2 * o.margen), H: Math.max(1, th + 2 * o.margen) };
+  }
   // Con foto, el alto sale de su proporción; sin foto, se usa el alto elegido
   const fw = o.fotoAncho, fh = foto.img ? o.fotoAncho / foto.ratio : o.fotoAlto;
   const pw = fw + 2 * o.borde, ph = fh + 2 * o.borde;        // foto con su borde blanco
@@ -1053,17 +1069,19 @@ function pintarEscena(ctx, e, d, o, ppcm, conGuias) {
     for (let y = 0; y < e.H * ppcm; y += tp) { ctx.moveTo(0, y); ctx.lineTo(e.W * ppcm, y); }
     ctx.stroke();
   }
-  // Foto con su borde blanco
+  // Foto con su borde blanco (si el cuadro lleva foto)
   const px = e.F.x * ppcm, py = e.F.y * ppcm;
-  if (o.borde > 0) { ctx.fillStyle = '#fff'; ctx.fillRect(px, py, e.pw * ppcm, e.ph * ppcm); }
+  if (o.conFoto && o.borde > 0) { ctx.fillStyle = '#fff'; ctx.fillRect(px, py, e.pw * ppcm, e.ph * ppcm); }
   const ix = px + o.borde * ppcm, iy = py + o.borde * ppcm, iw = e.fw * ppcm, ih = e.fh * ppcm;
-  if (foto.img) {
+  if (!o.conFoto) {
+    // nada que pintar
+  } else if (foto.img) {
     ctx.drawImage(o.bn ? foto.gris : foto.img, ix, iy, iw, ih);
   } else {
     ctx.fillStyle = '#cdc3b1'; ctx.fillRect(ix, iy, iw, ih);
     ctx.fillStyle = '#6b5f57'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = `${Math.max(12, Math.min(28, iw / 12))}px system-ui, sans-serif`;
-    ctx.fillText('Sube una foto', ix + iw / 2, iy + ih / 2);
+    ctx.fillText('Aquí irá tu foto', ix + iw / 2, iy + ih / 2);
   }
   // Texto bordado
   if (d) {
@@ -1085,7 +1103,7 @@ function pintarEscena(ctx, e, d, o, ppcm, conGuias) {
     }
   }
   // Guía de selección (solo en pantalla)
-  if (conGuias && seleccion) {
+  if (conGuias && seleccion && o.conFoto) {
     ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.strokeStyle = '#e7a33e';
     const r = seleccion === 'foto'
       ? [px, py, e.pw * ppcm, e.ph * ppcm]
@@ -1095,6 +1113,9 @@ function pintarEscena(ctx, e, d, o, ppcm, conGuias) {
   }
 }
 
+let pasoActual = 1;
+// Alto de la ventana sin contar el teclado del móvil, para que el dibujo no cambie de tamaño al escribir
+let altoPantalla = window.innerHeight, anchoPantalla = window.innerWidth;
 let escena = null, escalaPantalla = 1, tocado = false, esperaTutorial;
 function pintarTutorial() {
   const cont = $('tutorial');
@@ -1104,7 +1125,9 @@ function pintarTutorial() {
 }
 function dibujarComposicion() {
   const o = opcionesComp();
+  $('caja-foto').hidden = $('caja-ajustes-foto').hidden = $('caja-diseno-foto').hidden = !o.conFoto;
   $('caja-foto-alto').hidden = !!foto.img;
+  $('con-diseno').hidden = !ultimo; $('sin-diseno').hidden = !!ultimo;
   $('caja-tela-mm').hidden = $('tela').value !== 'mm';
   for (const id of ['foto-ancho', 'foto-alto', 'hueco', 'margen', 'borde'])
     $(id + '-out').textContent = String(+$(id).value).replace('.', ',');
@@ -1114,11 +1137,16 @@ function dibujarComposicion() {
   escena = e;
   const cv = $('comp');
   const anchoCss = cv.parentElement.clientWidth || 800;
-  const ppcm = Math.min(anchoCss / e.W, 560 / e.H);          // píxeles de pantalla por cm
+  // En móvil el dibujo va pegado arriba: se limita su alto para dejar sitio a los controles
+  const altoMax = window.innerWidth < 900 ? Math.max(110, Math.min(260, altoPantalla * 0.26)) : pasoActual === 3 ? 420 : 560;
+  const ppcm = Math.min(anchoCss / e.W, altoMax / e.H);      // píxeles de pantalla por cm
   escalaPantalla = ppcm;
   const dpr = window.devicePixelRatio || 1;
   cv.width = Math.round(e.W * ppcm * dpr); cv.height = Math.round(e.H * ppcm * dpr);
   cv.style.width = `${e.W * ppcm}px`;
+  cv.tabIndex = o.conFoto ? 0 : -1;
+  cv.classList.toggle('movible', o.conFoto);
+  cv.setAttribute('aria-label', `${o.conFoto ? 'Cuadro con la foto y el texto bordado' : 'Texto bordado'}: ${$('frase').value.trim().replace(/\s+/g, ' ') || 'sin frase'}`);
   const ctx = cv.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   pintarEscena(ctx, e, d, o, ppcm, document.activeElement === cv || arrastre);
@@ -1131,6 +1159,7 @@ const fmt = n => n.toFixed(1).replace('.', ',');
 function pintarMedidas(e, o, d) {
   const items = [];
   const papel = modo() === 'papel';
+  $('resumen-corto').textContent = '';
   if (d) {
     const m = metricas(d, e.cmPunto), pes = tecnica() === 'pespunte';
     items.push([pes ? 'Puntadas de pespunte' : 'Puntadas de cruz', `${m.puntadas}`,
@@ -1142,17 +1171,20 @@ function pintarMedidas(e, o, d) {
     items.push(['Texto bordado', `${fmt(e.tw)} × ${fmt(e.th)} cm`,
       `${d.w - 2 * MARGEN} × ${d.h - 2 * MARGEN} cuadros de ${fmtN(Math.round(o.telaMm * 100) / 100)} mm (${o.telaNombre})`]);
   }
-  items.push(['Imprime la foto a', `${fmt(e.fw)} × ${fmt(e.fh)} cm`,
+  if (d) $('resumen-corto').textContent = `Bordado de ${fmt(e.tw)} × ${fmt(e.th)} cm · ${items[1][1]} de hilo`;
+  if (o.conFoto) items.push(['Imprime la foto a', `${fmt(e.fw)} × ${fmt(e.fh)} cm`,
     o.borde > 0 ? `con borde blanco: papel de ${fmt(e.pw)} × ${fmt(e.ph)} cm` :
     (foto.img ? 'sin borde, recortada al ras' : 'medida libre: al subir la foto se ajusta a su proporción')]);
   items.push([papel ? 'Papel visible (marco)' : 'Tela visible (marco)', `${fmt(e.W)} × ${fmt(e.H)} cm`,
     papel ? 'tamaño de la cartulina o de la abertura del marco' : 'deja unos 5 cm más por cada lado para el bastidor']);
-  items.push(['Dónde va la foto', `${fmt(e.F.x)} cm · ${fmt(e.F.y)} cm`, 'desde el borde izquierdo y el superior de la tela visible']);
+  if (o.conFoto) items.push(['Dónde va la foto', `${fmt(e.F.x)} cm · ${fmt(e.F.y)} cm`, 'desde el borde izquierdo y el superior de la tela visible']);
   if (d) items.push(['Dónde empieza el texto', `${fmt(e.T.x)} cm · ${fmt(e.T.y)} cm`, 'desde el borde izquierdo y el superior de la tela visible']);
-  if (d) items.push(['Peso del texto', `${Math.round(e.tw / e.pw * 100)} %`, 'del ancho de la foto (agranda la foto para que ocupe menos)']);
-  const ul = $('medidas');
-  ul.innerHTML = '';
+  if (d && o.conFoto) items.push(['Peso del texto', `${Math.round(e.tw / e.pw * 100)} %`, 'del ancho de la foto (agranda la foto para que ocupe menos)']);
+  // Arriba, lo imprescindible; el resto, en «Todas las medidas»
+  const clave = ['Texto bordado', 'Hilo necesario', 'Tiempo estimado', 'Imprime la foto a'];
+  $('medidas').innerHTML = $('medidas-clave').innerHTML = '';
   for (const [t, v, n] of items) {
+    const ul = $(clave.includes(t) ? 'medidas-clave' : 'medidas');
     const li = document.createElement('li');
     li.append(t);
     const s = document.createElement('strong'); s.textContent = v;
@@ -1171,6 +1203,7 @@ function pasarALibre() {
   $('disposicion').value = 'libre';
 }
 function queHay(cx, cy) {
+  if (!$('con-foto').checked) return null;      // solo la frase: no hay nada que recolocar
   const e = escena, x = cx / escalaPantalla, y = cy / escalaPantalla;
   if (ultimo && x >= e.T.x && x <= e.T.x + e.tw && y >= e.T.y && y <= e.T.y + e.th) return 'texto';
   if (x >= e.F.x && x <= e.F.x + e.pw && y >= e.F.y && y <= e.F.y + e.ph) return 'foto';
@@ -1178,6 +1211,7 @@ function queHay(cx, cy) {
 }
 const cvComp = $('comp');
 cvComp.addEventListener('pointerdown', ev => {
+  if (ev.pointerType !== 'mouse' && pasoActual !== 2) return;   // con el dedo, solo en «Tu cuadro»
   const r = cvComp.getBoundingClientRect();
   const q = queHay(ev.clientX - r.left, ev.clientY - r.top);
   if (!q) return;
@@ -1204,6 +1238,7 @@ cvComp.addEventListener('pointercancel', soltar);
 cvComp.addEventListener('focus', dibujarComposicion);
 cvComp.addEventListener('blur', dibujarComposicion);
 cvComp.addEventListener('keydown', ev => {
+  if (!$('con-foto').checked) return;
   const k = ev.key.toLowerCase();
   if (k === 'f' || k === 't') { seleccion = k === 'f' ? 'foto' : 'texto'; dibujarComposicion(); return; }
   const mov = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
@@ -1217,7 +1252,7 @@ cvComp.addEventListener('keydown', ev => {
 });
 
 // ===================== Guardar y recuperar ajustes =====================
-const CAMPOS = ['modo', 'tecnica', 'hebras', 'firma', 'firma-fuente', 'firma-tamano', 'firma-alin', 'frase', 'fuente', 'lineas', 'tela', 'tamano', 'color', 'bn', 'disposicion', 'ajuste', 'foto-ancho', 'foto-alto', 'hueco', 'margen', 'borde', 'pl-contenido', 'pl-orient', 'pl-escala', 'pl-lineas', 'tela-mm', 'esp-ancho', 'esp-alto'];
+const CAMPOS = ['modo', 'tecnica', 'hebras', 'firma', 'firma-fuente', 'firma-tamano', 'firma-alin', 'frase', 'fuente', 'lineas', 'tela', 'tamano', 'color', 'bn', 'con-foto', 'disposicion', 'ajuste', 'foto-ancho', 'foto-alto', 'hueco', 'margen', 'borde', 'pl-contenido', 'pl-orient', 'pl-escala', 'pl-lineas', 'tela-mm', 'esp-ancho', 'esp-alto'];
 function leerAjustes() {
   const a = {};
   for (const id of CAMPOS) a[id] = $(id).type === 'checkbox' ? $(id).checked : $(id).value;
@@ -1226,11 +1261,19 @@ function leerAjustes() {
   return a;
 }
 function aplicarAjustes(a) {
+  // Lo guardado antes de poder elegir «sin foto» siempre llevaba el hueco de la foto
+  a = { 'con-foto': true, ...a };
   for (const id of CAMPOS) if (id in a) { if ($(id).type === 'checkbox') $(id).checked = a[id]; else $(id).value = a[id]; }
   for (const n of ['trazo', 'alin']) {
     const r = document.querySelector(`input[name=${n}][value="${a[n]}"]`);
     if (r) r.checked = true;
   }
+  marcarLetra();
+}
+// Las muestras de letra reflejan el valor de #fuente
+function marcarLetra() {
+  const r = document.querySelector(`input[name=letra][value="${$('fuente').value}"]`);
+  if (r) r.checked = true;
 }
 function guardarAjustes() {
   almacen.escribir('pc-ajustes', leerAjustes());
@@ -1240,6 +1283,15 @@ function cargarAjustes() {
   const a = almacen.leer('pc-ajustes', null);
   if (a) aplicarAjustes(a);
 }
+
+// ===================== Ejemplos para empezar =====================
+const EJEMPLOS = {
+  nombre:  { conFoto: false, trazo: 'fino', campos: { frase: 'Alicia', fuente: 'Dancing Script', lineas: 1, tamano: 34, color: '#e04848' } },
+  foto:    { conFoto: true, trazo: 'fino', campos: { frase: 'Siempre juntos', fuente: 'Caveat', lineas: 2, tamano: 26, color: '#e04848' } },
+  azulejo: { conFoto: false, trazo: 'relleno', campos: { frase: 'Mi casa', fuente: 'Cinzel', lineas: 1, tamano: 32, color: '#0e365c' } }   // DMC 820
+};
+// Los ejemplos se ofrecen hasta que se escribe una frase propia, para no pisarla
+const FRASES_EJEMPLO = [$('frase').defaultValue, ...Object.values(EJEMPLOS).map(x => x.campos.frase)];
 
 // ===================== Flujo principal =====================
 function avisar(t) {
@@ -1260,15 +1312,28 @@ function leerOpciones() {
   };
 }
 
+// Carga una letra; si falla (conexión lenta o cortada), lo intenta hasta 3 veces
+async function cargarLetra(fuente, texto) {
+  const f = `40px "${fuente}"`;
+  for (let i = 0; i < 3; i++) {
+    if (i) await new Promise(ok => setTimeout(ok, 500 * i));
+    try { await document.fonts.load(f, texto); } catch (e) {}
+    if (document.fonts.check(f, texto)) return true;
+  }
+  return false;
+}
+
+let turnoGenerar = 0;
 async function generar() {
+  const turno = ++turnoGenerar;
   const o = leerOpciones();
   $('tamano-out').textContent = o.tam;
   // Los saltos de línea escritos a mano mandan; si no hay, reparto automático
   const manual = o.texto.includes('\n');
   $('lineas').disabled = manual;
-  let letraOk = true;
-  try { await document.fonts.load(`40px "${o.fuente}"`, o.texto || 'a'); } catch (e) {}
-  if (!document.fonts.check(`40px "${o.fuente}"`, o.texto || 'a')) letraOk = false;
+  $('ejemplos').hidden = !!o.texto.trim() && !FRASES_EJEMPLO.includes(o.texto);
+  let letraOk = await cargarLetra(o.fuente, o.texto || 'a');
+  if (turno !== turnoGenerar) return;          // ya hay un cambio más reciente en marcha
   const lineas = manual
     ? o.texto.split('\n').map(s => s.trim()).filter(Boolean)
     : repartir(o.texto, o.lineas, o.fuente);
@@ -1278,7 +1343,8 @@ async function generar() {
   $('firma-tamano-out').textContent = $('firma-tamano').value;
   if (d && firma) {
     const ff = $('firma-fuente').value;
-    try { await document.fonts.load(`40px "${ff}"`, firma); } catch (e) {}
+    letraOk = await cargarLetra(ff, firma) && letraOk;
+    if (turno !== turnoGenerar) return;
     const f = componer([firma], ff, +$('firma-tamano').value, o.trazo, 'izq');
     if (f) d = unir(d, f, $('firma-alin').value, Math.max(3, Math.round(o.tam * 0.25)));
   }
@@ -1291,9 +1357,7 @@ async function generar() {
   ultimo = { d, o, lineas, firma: firma ? { texto: firma, fuente: $('firma-fuente').value, tam: +$('firma-tamano').value, alin: $('firma-alin').value } : null };
   guia.tramo = 0; guia.paso = 0;
   cargarProgreso(d);
-  $('info').textContent = `Diseño de ${d.w - 2 * MARGEN} × ${d.h - 2 * MARGEN} cuadros` +
-    (lineas.length > 1 ? ` · ${lineas.length} líneas` : '') + (firma ? ' · con firma' : '') +
-    '. Las puntadas, el hilo y el tiempo están debajo de la composición.';
+  $('info').textContent = '';
   if (!letraOk) avisar('No se ha podido cargar la letra (¿sin conexión?). Se usa una letra del sistema.');
   redibujar();
 }
@@ -1330,6 +1394,16 @@ function redibujar() {
 let espera;
 function alCambiar(ev) {
   tocado = true;
+  if (ev.target.name === 'letra') {
+    if (ev.type !== 'change') return;
+    $('fuente').value = ev.target.value;
+    // Azulejo (Cinzel) necesita más cuerpo para leerse bien
+    if (ev.target.value === 'Cinzel') {
+      const fino = document.querySelector('input[name=trazo][value=fino]');
+      if (fino.checked) document.querySelector('input[name=trazo][value=relleno]').checked = true;
+      if (+$('tamano').value < 30) $('tamano').value = 32;
+    }
+  }
   if (ev.target.id === 'foto' || ev.target.id === 'recordar-foto') return;
   if (ev.target.id === 'disposicion' && ev.target.value === 'libre' && escena) {
     libre = { foto: { ...escena.F }, texto: { ...escena.T } };
@@ -1339,11 +1413,7 @@ function alCambiar(ev) {
     const papel = ev.target.value === 'papel';
     $('tela').value = papel ? '11' : '14';
     $('tecnica').value = papel ? 'pespunte' : 'cruz';
-  }
-  if (ev.target.id === 'fuente' && ev.type === 'change' && ev.target.value === 'Cinzel') {
-    const fino = document.querySelector('input[name=trazo][value=fino]');
-    if (fino.checked) document.querySelector('input[name=trazo][value=relleno]').checked = true;
-    if (+$('tamano').value < 30) $('tamano').value = 32;
+    $('det-plantilla').open = papel;           // en papel, la plantilla es lo primero que hace falta
   }
   $('ayuda-fuente').hidden = $('fuente').value !== 'Cinzel' && $('firma-fuente').value !== 'Cinzel';
   if (ev.target.hasAttribute('data-comp')) { dibujarComposicion(); return; }
@@ -1353,7 +1423,13 @@ function alCambiar(ev) {
 $('form').addEventListener('submit', e => e.preventDefault());
 $('form').addEventListener('input', alCambiar);
 $('form').addEventListener('change', alCambiar);
-window.addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(dibujarComposicion, 150); });
+let esperaAncho;
+window.addEventListener('resize', () => {
+  // Si solo cambia el alto en un móvil, es el teclado o la barra del navegador: no se toca nada
+  if (window.innerWidth === anchoPantalla && window.innerWidth < 900) return;
+  anchoPantalla = window.innerWidth; altoPantalla = window.innerHeight;
+  clearTimeout(esperaAncho); esperaAncho = setTimeout(() => { dibujarComposicion(); if (ultimo) dibujarGuia(); }, 150);
+});
 
 // ===================== Descargas e impresión =====================
 function descargar(canvas, nombre) {
@@ -1459,9 +1535,9 @@ function imprimirPatron() {
   fila('Hilo', `${dmc ? `DMC ${dmc.codigo} (${dmc.nombre})` : color.toUpperCase()} · ${m.madejas} madeja${m.madejas > 1 ? 's' : ''} · unos ${fmt(m.totalCm / 100)} m de hebra`, true);
   fila('Puntadas', `${m.puntadas} en ${m.pasos.length} tramos · tiempo estimado ${fmtHoras(m.horas[0])} – ${fmtHoras(m.horas[1])}`);
   fila('Texto bordado', `${d.w - 2 * MARGEN} × ${d.h - 2 * MARGEN} puntadas · ${fmt(e.tw)} × ${fmt(e.th)} cm`);
-  fila('Foto impresa', `${fmt(e.fw)} × ${fmt(e.fh)} cm` + (o.borde > 0 ? ` (papel ${fmt(e.pw)} × ${fmt(e.ph)} cm)` : ''));
+  if (o.conFoto) fila('Foto impresa', `${fmt(e.fw)} × ${fmt(e.fh)} cm` + (o.borde > 0 ? ` (papel ${fmt(e.pw)} × ${fmt(e.ph)} cm)` : ''));
   fila('Tela visible', `${fmt(e.W)} × ${fmt(e.H)} cm (+5 cm por lado para el bastidor)`);
-  fila('Foto', `a ${fmt(e.F.x)} cm del borde izquierdo y ${fmt(e.F.y)} cm del superior`);
+  if (o.conFoto) fila('Foto', `a ${fmt(e.F.x)} cm del borde izquierdo y ${fmt(e.F.y)} cm del superior`);
   fila('Texto', `a ${fmt(e.T.x)} cm del borde izquierdo y ${fmt(e.T.y)} cm del superior`);
   dl.appendChild(el('h2', null, 'Cómo usarlo'));
   const ol = el('ol');
@@ -1540,10 +1616,10 @@ function pintarResumenPlantilla() {
   const pct = Math.round(k * 100);
   let t = `Medirá ${fmt(Z.w * k / 10)} × ${fmt(Z.h * k / 10)} cm y ocupará ${p.total} ${p.total === 1 ? 'hoja' : 'hojas'} A4 en ${p.orient === 'vertical' ? 'vertical' : 'horizontal'}.`;
   if (pct !== 100) {
-    t += ` Al ${pct} %, imprime también la foto al ${pct} %: ${fmt(e.fw * k)} × ${fmt(e.fh * k)} cm.`;
+    if (p.o.conFoto) t += ` Al ${pct} %, imprime también la foto al ${pct} %: ${fmt(e.fw * k)} × ${fmt(e.fh * k)} cm.`;
     if (modo() === 'tela') t += ' Ojo: en tela los agujeros ya no coincidirán con la cuadrícula de la aida; la escala solo tiene sentido en papel.';
   }
-  if (soloTexto) {
+  if (soloTexto && p.o.conFoto) {
     const dx = (Z.x / 10 - e.F.x - p.o.borde) * k, dy = (Z.y / 10 - e.F.y - p.o.borde) * k;
     t += ` Para colocarla: la esquina superior izquierda de la línea de puntos va ${fmt(Math.abs(dx))} cm ${dx >= 0 ? 'a la derecha' : 'a la izquierda'} y ${fmt(Math.abs(dy))} cm ${dy >= 0 ? 'por debajo' : 'por encima'} de la esquina superior izquierda de la foto.`;
   }
@@ -1557,7 +1633,7 @@ function pintarResumenPlantilla() {
 function imprimirPlantilla() {
   const p = planPlantilla();
   if (!p) return;
-  const { d, e, soloTexto, k, Z, orient, aw, ah, nC, nF, total } = p;
+  const { d, o, e, soloTexto, k, Z, orient, aw, ah, nC, nF, total } = p;
   const mmP = e.cmPunto * 10;                                  // mm por puntada (antes de escalar)
   const X = v => n1(v * k), conLineas = $('pl-lineas').checked;
   const px = c => e.T.x * 10 + c * mmP, py = c => e.T.y * 10 + c * mmP;
@@ -1587,8 +1663,8 @@ function imprimirPlantilla() {
   if (!soloTexto) {
     fondo += `<rect x="0" y="0" width="${X(e.W * 10)}" height="${X(e.H * 10)}" fill="none" stroke="#999" stroke-width=".3" stroke-dasharray="3 2"/>`;
     const fx = e.F.x * 10, fy = e.F.y * 10, fw = e.pw * 10, fh = e.ph * 10;
-    fondo += `<rect x="${X(fx)}" y="${X(fy)}" width="${X(fw)}" height="${X(fh)}" fill="#f2f2f2" stroke="#666" stroke-width=".3" stroke-dasharray="2 1.5"/>`;
-    fondo += `<text x="${X(fx + fw / 2)}" y="${X(fy + fh / 2)}" font-size="5" text-anchor="middle" fill="#666" font-family="sans-serif">FOTO ${fmt(e.pw * k)} × ${fmt(e.ph * k)} cm</text>`;
+    if (o.conFoto) fondo += `<rect x="${X(fx)}" y="${X(fy)}" width="${X(fw)}" height="${X(fh)}" fill="#f2f2f2" stroke="#666" stroke-width=".3" stroke-dasharray="2 1.5"/>`;
+    if (o.conFoto) fondo += `<text x="${X(fx + fw / 2)}" y="${X(fy + fh / 2)}" font-size="5" text-anchor="middle" fill="#666" font-family="sans-serif">FOTO ${fmt(e.pw * k)} × ${fmt(e.ph * k)} cm</text>`;
   } else {
     // Solo el texto: un rectángulo de puntos que sirve para recortar y alinear sobre la foto
     fondo += `<rect x="${X(Z.x)}" y="${X(Z.y)}" width="${X(Z.w)}" height="${X(Z.h)}" fill="none" stroke="#999" stroke-width=".3" stroke-dasharray="3 2"/>`;
@@ -1614,7 +1690,7 @@ function imprimirPlantilla() {
     if (fx > 0) vecinas.push(`izquierdo con la hoja ${n - 1}`);
     if (fy > 0) vecinas.push(`superior con la hoja ${n - nC}`);
     const detalle = (total > 1 ? `Hoja ${n} de ${total}` + (vecinas.length ? ` · une el borde ${vecinas.join(' y el ')}` : '') + ' · ' : '')
-      + (pct !== 100 ? `escala ${pct} % · ` : '') + (soloTexto ? 'recorta por la línea de puntos y colócala sobre la foto' : fraseCorta());
+      + (pct !== 100 ? `escala ${pct} % · ` : '') + (soloTexto ? `recorta por la línea de puntos y colócala sobre ${o.conFoto ? 'la foto' : 'el papel'}` : fraseCorta());
     const hoja = nuevaHoja(orient, 'Plantilla para perforar', detalle);
     const cab = hoja.querySelector('.hoja-cab');
     const rg = el('div', 'regla'); rg.innerHTML = regla; cab.appendChild(rg);
@@ -1736,11 +1812,11 @@ function evaluarEspacio() {
       });
     }
     if (tecnica() === 'cruz') {
-      alt('Pespunte en vez de cruz', 'Una línea de agujero a agujero, como la letra de tu foto de ejemplo. Necesita la mitad de agujeros, así que en papel aguanta cuadros más pequeños.', 'Cambiar a pespunte', () => {
+      alt('Pespunte en vez de cruz', 'Una línea de agujero a agujero. Necesita la mitad de agujeros, así que en papel aguanta cuadros más pequeños.', 'Cambiar a pespunte', () => {
         $('tecnica').value = 'pespunte'; tocado = true; redibujar(); evaluarEspacio();
       });
     }
-    alt('Bordado libre, sin cuadrícula', `Es como en la foto de ejemplo: se dibuja la frase a mano o se calca a ${fmtN(ancho)} cm de ancho y se borda siguiendo la letra con punto atrás, con puntadas de 2–3 mm. No depende de ninguna cuadrícula, así que cabe en cualquier tamaño en el que la letra se lea (unos 8 mm de alto o más para las minúsculas).`,
+    alt('Bordado libre, sin cuadrícula', `Se dibuja la frase a mano o se calca a ${fmtN(ancho)} cm de ancho y se borda siguiendo la letra con punto atrás, con puntadas de 2–3 mm. No depende de ninguna cuadrícula, así que cabe en cualquier tamaño en el que la letra se lea (unos 8 mm de alto o más para las minúsculas).`,
       'Imprimir plantilla de trazo libre', () => imprimirTrazoLibre(ancho, alto));
     cont.appendChild(ul);
   } else {
@@ -1865,7 +1941,7 @@ async function guardarDiseno(idExistente) {
   const previo = idExistente ? lista.find(x => x.id === idExistente) : null;
   const nombre = previo ? previo.nombre
     : ($('diseno-nombre').value.trim() || (ultimo.o.texto || 'Diseño').replace(/\s+/g, ' ').trim().slice(0, 40));
-  const conFoto = !!foto.url && $('diseno-foto').checked;
+  const conFoto = !!foto.url && $('con-foto').checked && $('diseno-foto').checked;
   const reg = {
     id: previo ? previo.id : Date.now().toString(36),
     nombre, fecha: new Date().toISOString(),
@@ -1904,7 +1980,7 @@ async function abrirDiseno(id, conPdf) {
   guardarAjustes();
   avisoDisenos(`Abierto «${reg.nombre}».`);
   if (conPdf) imprimirPatron();
-  else $('seccion-comp').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  else { $('det-disenos').open = false; irAPaso(1); }
 }
 
 function borrarDiseno(id) {
@@ -1927,7 +2003,8 @@ function botonConfirmar(texto, accion) {
 function pintarDisenos() {
   const lista = leerDisenos(), ul = $('disenos-lista');
   ul.innerHTML = '';
-  $('disenos-vacio').hidden = lista.length > 0;
+  $('det-disenos').hidden = !lista.length;
+  $('disenos-cuenta').textContent = lista.length;
   for (const reg of lista) {
     const li = el('li', 'diseno');
     const img = new Image(); img.src = reg.mini; img.alt = ''; img.className = 'diseno-mini';
@@ -1971,8 +2048,37 @@ $('btn-borrar-todo').addEventListener('click', ev => {
   fotosGuardadas.borrarTodo().finally(() => location.reload());
 });
 
+// ===================== Los tres pasos =====================
+function irAPaso(n) {
+  pasoActual = n;
+  $('principal').dataset.paso = n;
+  for (const k of [1, 2, 3]) $('paso-' + k).hidden = k !== n;
+  for (const b of document.querySelectorAll('.pasos-nav [data-ir]')) {
+    if (+b.dataset.ir === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+  }
+  if (n !== 3) pararReproduccion();
+  // El ancho disponible cambia con el paso: se redibuja lo que depende de él
+  dibujarComposicion();
+  if (n === 3 && ultimo) dibujarGuia();
+  $('titulo-' + n).focus({ preventScroll: true });
+  if ($('principal').getBoundingClientRect().top < 0) $('principal').scrollIntoView({ block: 'start' });
+}
+for (const b of document.querySelectorAll('[data-ir]')) b.addEventListener('click', () => irAPaso(+b.dataset.ir));
+
+for (const b of document.querySelectorAll('[data-ejemplo]')) b.addEventListener('click', () => {
+  const x = EJEMPLOS[b.dataset.ejemplo];
+  for (const [id, v] of Object.entries(x.campos)) $(id).value = v;
+  $('con-foto').checked = x.conFoto;
+  document.querySelector(`input[name=trazo][value=${x.trazo}]`).checked = true;
+  $('ayuda-fuente').hidden = x.campos.fuente !== 'Cinzel';
+  marcarLetra();
+  tocado = true;
+  generar();
+});
+
 // ===================== Arranque =====================
 cargarAjustes();
+$('det-plantilla').open = modo() === 'papel';
 $('ayuda-fuente').hidden = $('fuente').value !== 'Cinzel' && $('firma-fuente').value !== 'Cinzel';
 // La foto solo se recupera si se pidió recordarla; si quedó de una versión anterior, se borra
 const recordar = almacen.leer('pc-recordar-foto', false) === true;
